@@ -9,6 +9,20 @@ import { slugs } from "./lessons.js";
 import { routes } from "./data.js";
 import { trace, parameters, variants } from "./traces.js";
 import assert from "node:assert/strict";
+const formulasPerLesson = {
+  mamba: 8,
+  "mamba-2": 4,
+  "rwkv-7": 5,
+  xlstm: 5,
+  "gated-deltanet": 5,
+  "kimi-linear": 5,
+  "ttt-linear": 4,
+  "ttt-mlp": 4,
+  llada: 3,
+  illada: 3,
+  "llm-jepa": 4,
+  "vl-jepa": 4,
+};
 for (const r of routes)
   assert.equal(
     slugs[r.id].length,
@@ -166,11 +180,7 @@ try {
         });
         assert.equal(
           await page.locator(".reader .katex").count(),
-          id === "mamba"
-            ? 7
-            : (await page.locator(".memoryMode").count())
-              ? 4
-              : 3,
+          formulasPerLesson[id],
         );
         assert.equal(await page.locator(".probe,.lab,.katex-error").count(), 0);
         await page.click('[data-action="math"]');
