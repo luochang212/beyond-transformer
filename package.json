@@ -2,10 +2,14 @@
   "name": "beyond-transformer",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "test": "node check.mjs",
+    "format": "prettier --write .",
     "setup:mamba": "uv venv --allow-existing --python 3.12 .venv && uv pip install -r requirements.txt && .venv/bin/python setup.py",
     "test:mamba": ".venv/bin/python verify_mamba.py",
     "preview": "vite preview"

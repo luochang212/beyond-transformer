@@ -89,7 +89,8 @@ export function networkGraph(id, alt, frames) {
     const value = add("值 v", 0, -2.85, -3.15, m("value"));
     let update,
       base = keep,
-      norm;
+      norm,
+      outGate;
     if (id === "rnn" && !alt) {
       const read = add("旧读数", 1, -2.65, -0.62, m("oldRead"), [old]);
       const correction = add(
@@ -114,7 +115,7 @@ export function networkGraph(id, alt, frames) {
       );
     } else if (id === "rnn") {
       norm = add("累计键 n′", 1, 0.2, 3, m("normal"), [key, gate], -0.85);
-      add("输出门", 2, 3.25, -2.55, m("outGate"));
+      outGate = add("输出门", 2, 3.25, -2.55, m("outGate"));
     } else {
       const pred = add("预测 Mk", 1, -2.15, -0.55, m("oldRead"), [keep, key]);
       update = add("残差 e", 1, -0.48, -1, m("error"), [value, pred]);
@@ -149,7 +150,7 @@ export function networkGraph(id, alt, frames) {
       5.15,
       -0.7,
       m("answer"),
-      denom ? [raw, denom, nodes.find((n) => n.name === "输出门")] : [raw],
+      denom ? [raw, denom, outGate] : [raw],
     );
   } else if (f.example) {
     const field = (k) => (s) => s.example[k];

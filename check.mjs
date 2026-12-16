@@ -4,10 +4,52 @@ import "./training/check-memory.mjs";
 import "./training/check-ttt.mjs";
 import "./training/check-denoiser.mjs";
 import { chromium } from "playwright-core";
+import { spawn } from "node:child_process";
 import { slugs } from "./lessons.js";
 import { routes } from "./data.js";
 import { trace, parameters, variants } from "./traces.js";
 import assert from "node:assert/strict";
+for (const r of routes)
+  assert.equal(
+    slugs[r.id].length,
+    r.models.length,
+    r.id + " 的 slugs 与 models 数量不一致",
+  );
+async function serving(url) {
+  try {
+    await fetch(url, { signal: AbortSignal.timeout(800) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function serverUp() {
+  for (const url of [
+    "http://localhost:5173/",
+    "http://127.0.0.1:5173/",
+    "http://[::1]:5173/",
+  ])
+    if (await serving(url)) return true;
+  return false;
+}
+async function startServer() {
+  if (await serverUp()) return null;
+  const child = spawn(
+    process.execPath,
+    ["node_modules/vite/bin/vite.js", "--port", "5173", "--strictPort"],
+    { cwd: new URL(".", import.meta.url), stdio: "ignore" },
+  );
+  const deadline = Date.now() + 15000;
+  while (!(await serverUp())) {
+    if (Date.now() > deadline) {
+      child.kill();
+      throw Error("dev server 未能在 15 秒内启动");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  return child;
+}
+const devServer = await startServer();
 for (const { id } of routes) {
   for (const alt of variants[id].keys()) {
     for (const p of [
@@ -16,6 +58,11 @@ for (const { id } of routes) {
       parameters[id][2],
     ]) {
       const { frames } = trace(id, p, !!alt);
+      assert.equal(
+        frames.length % 4,
+        0,
+        id + " 的帧数不是 4 的倍数（每轮应为 4 帧）",
+      );
       for (const [i, frame] of frames.entries()) {
         assert(
           [...frame.values, ...frame.after].every(
@@ -476,4 +523,5 @@ try {
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
+  devServer?.kill();
 }

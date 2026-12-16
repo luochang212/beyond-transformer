@@ -1,6 +1,3 @@
-import json
-import sys
-import traceback
 from functools import lru_cache
 
 import torch
@@ -94,14 +91,3 @@ def inspect(text, layer, channel, feature):
                 D=mixer.D[channel].item(), kernel=mixer.conv1d.weight[channel, 0].tolist(),
                 bias=mixer.conv1d.bias[channel].item(),
                 stateRms=rms(data["states"][0].transpose(0, 1)).tolist())
-
-
-if __name__ == "__main__":
-    for line in sys.stdin:
-        try:
-            print(json.dumps(inspect(**json.loads(line)), allow_nan=False), flush=True)
-        except ValueError as exc:
-            print(json.dumps(dict(errorMessage=str(exc))), flush=True)
-        except Exception:
-            traceback.print_exc()
-            print(json.dumps(dict(errorMessage="推理失败，请查看本机服务日志。")), flush=True)

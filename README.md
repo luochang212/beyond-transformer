@@ -31,6 +31,14 @@ npm test
 npm run build
 ```
 
+### 重训教学权重后需要同步的数字
+
+`training/` 下的训练脚本会覆写对应的权重 JSON 与参考值，正文和测试里引用的具体数值也会随之改变：
+
+- `lessons.js`、`experiments.js`、`mamba-lesson.js` 中的教学数字需要逐一核对，其中未被测试断言覆盖的部分没有自动防线；
+- `check.mjs` 的黄金断言会逐条比对浏览器实际计算值，重训后先跑 `npm test`，按失败信息更新对应数字；
+- Mamba 链路：`mamba-example.json` 目前没有再生脚本，`verify_mamba.py` 会校验它并打印 "Lesson example" 观测值，`mamba-lesson.js` 的正文数字需对照该打印手工更新；`mamba-network.json` 由 `training/mamba_network.py` 重新生成。
+
 ### 可选的 Mamba 数值核验
 
 需要 uv 和 Python 3.12，安装脚本适用于 macOS 和 Linux。权重约 517 MB，下载到 `.model/` 并校验 SHA-256。

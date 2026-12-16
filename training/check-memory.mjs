@@ -16,6 +16,7 @@ for (const [kind, cases] of Object.entries(reference)) {
       };
       const xs = values.map((v) => v[0]);
       const { frames } = recall(kind, xs, settings);
+      assert.equal(frames.length % 4, 0, kind + " 的帧数不是 4 的倍数");
       const changed = recall(
         kind,
         xs.map((x, j) => (j === 2 ? 1 : x)),

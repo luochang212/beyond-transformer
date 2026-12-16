@@ -165,12 +165,12 @@ export function mount(el, id, alt, cases) {
       : vector;
     if (ttt) {
       p = now.example.eta;
-      get("input").value = p;
+      get(".parameter input").value = p;
       el.querySelectorAll("[data-round]").forEach(
         (b, i) => (b.title = "η = " + rates[i]),
       );
     }
-    get("output").textContent = p;
+    get(".parameter output").textContent = p;
     get("[data-action=network]").setAttribute(
       "aria-pressed",
       tensors === "network" && !mechanismMode,
@@ -328,7 +328,7 @@ export function mount(el, id, alt, cases) {
     p = trial?.p ?? start;
     seed = trial?.seed ?? (id === "ssm" && alt ? 2 : 0);
     xs = [...(trial?.xs ?? inputs)];
-    get("input").value = p;
+    get(".parameter input").value = p;
     el.querySelectorAll("[data-x]").forEach((b, i) => (b.value = xs[i]));
     if (kind) {
       trained = mode;
@@ -530,7 +530,7 @@ export function mount(el, id, alt, cases) {
       recalc();
     };
   if (ttt) get(".rateScope").onchange = () => seek(index);
-  get("input").oninput = (e) => {
+  get(".parameter input").oninput = (e) => {
     p = +e.target.value;
     if (ttt) {
       if (get(".rateScope").value === "step") rates[Math.floor(index / 4)] = p;
