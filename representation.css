@@ -140,6 +140,10 @@
 }
 .noteList span {
   font-size: 24px;
+  transition: translate 0.25s var(--ease);
+}
+.noteList a:is(:hover, :focus-visible) span {
+  translate: 4px 0;
 }
 .fieldnote .back {
   display: block;

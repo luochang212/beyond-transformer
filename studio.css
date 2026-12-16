@@ -639,9 +639,15 @@
   border: 1px solid #dddfd9;
   border-radius: 12px;
   color: #454841;
+  transition:
+    border-color 0.2s,
+    translate 0.25s var(--ease),
+    box-shadow 0.25s var(--ease);
 }
 .trial button:is(:hover, :focus-visible) {
   border-color: var(--ink);
+  translate: 0 -2px;
+  box-shadow: 0 10px 26px -14px #24241630;
 }
 .trial b {
   font:
@@ -887,4 +893,40 @@
   width: 23%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.studio button,
+.studio select,
+.sceneTop a {
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s,
+    scale 0.18s var(--ease);
+}
+.scrub button:after {
+  transition:
+    background-color 0.25s,
+    box-shadow 0.25s;
+}
+.layerBars button:after {
+  transition: background-color 0.2s;
+}
+.studio .positions button {
+  transition:
+    color 0.18s,
+    border-color 0.18s;
+}
+.valueTip {
+  transition: opacity 0.16s ease-out;
+}
+@starting-style {
+  .valueTip {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .valueTip {
+    transition: none;
+  }
 }

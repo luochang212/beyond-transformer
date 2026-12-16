@@ -3,23 +3,47 @@ export function wave(canvas) {
   canvas.width = 1600;
   canvas.height = 600;
   ctx.scale(2, 2);
-  for (let i = 0; i < 54; i++) {
-    const v = i / 53;
-    for (let x = i * 1.38; x < 800; x += 5.2) {
-      const y =
-        150 +
-        (v - 0.5) * 100 +
-        Math.sin(x / 88 - 1.8 + v * 3.1) * 65 +
-        Math.sin(x / 60 + v * 2.5) * 19;
-      ctx.fillStyle =
-        "rgba(241,94,27," +
-        Math.min(1, x / 240) * (0.45 + 0.53 * Math.sin(v * 3.14)) +
-        ")";
-      ctx.beginPath();
-      ctx.arc(x, y, 1.01 + 0.32 * Math.sin(x / 85 + v * 4), 0, 7);
-      ctx.fill();
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const frame = (t) => {
+    ctx.clearRect(0, 0, 800, 300);
+    for (let i = 0; i < 54; i++) {
+      const v = i / 53;
+      for (let x = i * 1.38; x < 800; x += 5.2) {
+        const y =
+          150 +
+          (v - 0.5) * 100 +
+          Math.sin(x / 88 - 1.8 + v * 3.1 + t * 0.5) * 65 +
+          Math.sin(x / 60 + v * 2.5 + t * 0.24) * 19;
+        ctx.fillStyle =
+          "rgba(241,94,27," +
+          Math.min(1, x / 240) * (0.45 + 0.53 * Math.sin(v * 3.14)) +
+          ")";
+        ctx.beginPath();
+        ctx.arc(x, y, 1.01 + 0.32 * Math.sin(x / 85 + v * 4 + t * 0.9), 0, 7);
+        ctx.fill();
+      }
     }
-  }
+  };
+  let raf = 0;
+  const loop = (now) => {
+    if (!canvas.isConnected) return;
+    frame(now / 1000);
+    raf = requestAnimationFrame(loop);
+  };
+  const sync = (visible) => {
+    const run = visible && !document.hidden && !still.matches;
+    if (run && !raf) raf = requestAnimationFrame(loop);
+    if ((!run || !canvas.isConnected) && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  };
+  frame(0);
+  new IntersectionObserver(([e]) => sync(e.isIntersecting)).observe(canvas);
+  document.addEventListener("visibilitychange", () =>
+    sync(document.visibilityState === "visible"),
+  );
+  still.addEventListener?.("change", () => sync(!still.matches));
 }
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
 const path = (d, fill = "none", attrs = "") =>
@@ -133,5 +157,19 @@ export function diagram(id) {
           ),
         ) + many(16, (i) => dot(...p(i), 6, i % 3 ? "white" : "currentColor"));
   }
-  return `<svg viewBox="0 0 320 166" aria-hidden="true" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${art}</svg>`;
+  return `<svg viewBox="0 0 320 166" aria-hidden="true" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${staged(art)}</svg>`;
+}
+function staged(art) {
+  let i = 0;
+  return art
+    .replace(
+      /<path (?![^>]*stroke-dasharray)/g,
+      () => `<path pathLength="1" style="--i:${i++}" `,
+    )
+    .replace(
+      /<path (?=[^>]*stroke-dasharray)/g,
+      () => `<path style="--i:${i++}" `,
+    )
+    .replace(/<circle /g, () => `<circle style="--i:${i++}" `)
+    .replace(/<rect /g, () => `<rect style="--i:${i++}" `);
 }

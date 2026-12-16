@@ -40,21 +40,32 @@ $(".backTop").onclick = () => {
 };
 const related = (id) => routes.filter((r) => r.papers.some((p) => p[0] === id));
 const paper = ([id, title, note]) =>
-  `<article><small>20${id.slice(0, 2)}.${id.slice(2, 4)}</small><div><a href="https://arxiv.org/abs/${id}" target="_blank" rel="noopener">${title} ${icon(ArrowUpRight, 16)}</a><p>${note}</p></div><aside>${related(
+  `<article data-reveal><small>20${id.slice(0, 2)}.${id.slice(2, 4)}</small><div><a href="https://arxiv.org/abs/${id}" target="_blank" rel="noopener">${title} ${icon(ArrowUpRight, 16)}</a><p>${note}</p></div><aside>${related(
     id,
   )
     .map((r) => `<a href="#${r.id}">${r.name}</a>`)
     .join("")}</aside></article>`;
 function cards(data) {
-  return `<div class="cards ${list ? "list" : ""}">${data.map((r) => `<section class="card" style="--ink:${r.color}"><div class="art"><small>FIG. ${num(r)}</small>${diagram(r.id)}</div><div class="copy"><a href="#${r.id}"><h2>${r.name} ${icon(ArrowUpRight, 21)}</h2></a><p>${r.desc}</p><div class="tags">${r.models.map((m, i) => `<a href="#${slugs[r.id][i]}">${m} ↗</a>`).join("")}</div></div></section>`).join("")}</div>`;
+  return `<div class="cards ${list ? "list" : ""}">${data.map((r, i) => `<section class="card" style="--ink:${r.color};--i:${i}"><div class="art"><small>FIG. ${num(r)}</small>${diagram(r.id)}</div><div class="copy"><a href="#${r.id}"><h2>${r.name} ${icon(ArrowUpRight, 21)}</h2></a><p>${r.desc}</p><div class="tags">${r.models.map((m, i) => `<a href="#${slugs[r.id][i]}">${m} ↗</a>`).join("")}</div></div></section>`).join("")}</div>`;
 }
 function catalog() {
   const data = routes.filter((r) => r.group === group || group === groups[0]);
-  $("#catalog").innerHTML =
-    `<div class="bar"><div class="filters">${groups.map((g) => `<button class="${group === g ? "on" : ""}" data-group="${g}">${g}${g === groups[0] ? ` <b>${routes.length}</b>` : ""}</button>`).join("")}</div><div class="switch"><button aria-label="网格视图" data-view="grid" class="${!list ? "on" : ""}">${icon(LayoutGrid)}</button><button aria-label="列表视图" data-view="list" class="${list ? "on" : ""}">${icon(List)}</button></div></div>${cards(data)}`;
+  if (!$("#catalog .bar"))
+    $("#catalog").innerHTML =
+      `<div class="bar"><div class="filters">${groups.map((g) => `<button data-group="${g}">${g}${g === groups[0] ? ` <b>${routes.length}</b>` : ""}</button>`).join("")}</div><div class="switch"><button aria-label="网格视图" data-view="grid">${icon(LayoutGrid)}</button><button aria-label="列表视图" data-view="list">${icon(List)}</button></div></div><div class="cards"></div>`;
+  document
+    .querySelectorAll("#catalog [data-group]")
+    .forEach((b) => b.classList.toggle("on", b.dataset.group === group));
+  document
+    .querySelectorAll("#catalog [data-view]")
+    .forEach((b) =>
+      b.classList.toggle("on", (b.dataset.view === "list") === list),
+    );
+  $("#catalog .cards").outerHTML = cards(data);
 }
+
 const heading = (en, title, sub) =>
-  `<small class="label">${en}</small><h1>${title}</h1><p>${sub}</p>`;
+  `<small class="label rise">${en}</small><h1 class="rise" style="--d:.07s">${title}</h1><p class="rise" style="--d:.14s">${sub}</p>`;
 function compare() {
   main.innerHTML =
     heading(
@@ -62,7 +73,7 @@ function compare() {
       "架构对比",
       "选择 2 至 4 条路线，横向比较机制与实验前提。",
     ) +
-    `<div class="choices">${routes.map((r) => `<button data-pick="${r.id}" class="${selected.includes(r) ? "on" : ""}" ${selected.includes(r) ? (selected.length === 2 ? "disabled" : "") : selected.length === 4 ? "disabled" : ""}>${selected.includes(r) ? icon(Check, 15) : ""}${r.name}</button>`).join("")}</div><div class="scroll"><table>${Object.entries(
+    `<div class="choices">${routes.map((r) => `<button data-pick="${r.id}" class="${selected.includes(r) ? "on" : ""}" ${selected.includes(r) ? (selected.length === 2 ? "disabled" : "") : selected.length === 4 ? "disabled" : ""}>${selected.includes(r) ? icon(Check, 15) : ""}${r.name}</button>`).join("")}</div><div class="scroll" data-reveal><table>${Object.entries(
       {
         name: "技术路线",
         method: "核心机制",
@@ -137,7 +148,33 @@ function render() {
     catalog();
   }
   document.title = $("h1").textContent + " · Beyond Transformer";
+  reveal();
 }
+const revealObserver = new IntersectionObserver(
+  (es) =>
+    es.forEach((e) => {
+      if (e.isIntersecting) {
+        e.target.classList.add("in");
+        revealObserver.unobserve(e.target);
+      }
+    }),
+  { rootMargin: "0px 0px -7%" },
+);
+function reveal() {
+  revealObserver.disconnect();
+  document.querySelectorAll("[data-reveal], .noteList a").forEach((el, i) => {
+    el.style.setProperty("--d", Math.min(i % 6, 5) * 0.05 + "s");
+    revealObserver.observe(el);
+  });
+}
+const progress = $("#progress");
+const onScroll = () => {
+  document.body.classList.toggle("scrolled", scrollY > 6);
+  const max = document.documentElement.scrollHeight - innerHeight;
+  progress.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+};
+document.addEventListener("scroll", onScroll, { passive: true });
+onScroll();
 main.onclick = (e) => {
   const b = e.target.closest("button");
   if (!b) return;
