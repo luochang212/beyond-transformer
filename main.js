@@ -29,6 +29,15 @@ const num = (r) => String(routes.indexOf(r) + 1).padStart(2, "0");
 const papers = [
   ...new Map(routes.flatMap((r) => r.papers).map((p) => [p[0], p])).values(),
 ].sort((a, b) => b[0].localeCompare(a[0]));
+$(".backTop").onclick = () => {
+  $("header .logo").focus({ preventScroll: true });
+  window.scrollTo({
+    top: 0,
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
+  });
+};
 const related = (id) => routes.filter((r) => r.papers.some((p) => p[0] === id));
 const paper = ([id, title, note]) =>
   `<article><small>20${id.slice(0, 2)}.${id.slice(2, 4)}</small><div><a href="https://arxiv.org/abs/${id}" target="_blank" rel="noopener">${title} ${icon(ArrowUpRight, 16)}</a><p>${note}</p></div><aside>${related(
