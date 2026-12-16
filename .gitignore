@@ -5,3 +5,14 @@ dist/
 .venv/
 __pycache__/
 .zcode/
+
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+npm-debug.log*
+playwright-report/
+test-results/

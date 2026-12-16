@@ -26,7 +26,7 @@
 我们从论文中提取关键公式，用三维计算图追踪中间状态，再通过浏览器里的对照实验检验直觉。笔记会区分手算示例、微型网络实验和预训练模型实测，说明每种结果能支持哪些判断。
 
 <p align="center">
-  <img src="./docs/hero.webp" width="100%" alt="Beyond Transformer 首页：下一代模型架构图谱，列出状态空间模型、现代循环网络、线性注意力、测试时训练、扩散语言模型与 JEPA 六条路线" />
+  <img src="./docs/hero.webp" width="100%" alt="Beyond Transformer 首页：下一代模型架构图谱，展示研究路线筛选和模型架构卡片" />
 </p>
 
 <p align="center">
