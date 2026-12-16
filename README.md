@@ -2,14 +2,14 @@
 
 中文架构教程，首期包含状态空间模型、现代循环网络、线性注意力、测试时训练、扩散语言模型与 JEPA。JEPA 属于训练目标，扩散属于生成范式，两者都可以沿用 Transformer 主干。
 
-[GitHub 仓库](https://github.com/luochang212/beyond-transformer)
+[GitHub 仓库](https://github.com/luochang212/beyond-transformer)　·　[线上站点](https://www.luochang.ink/beyond-transformer/)
 
 ## 研究笔记
 
-[研究笔记目录](http://localhost:5173/#notes) 收录独立文章和交互实验。新增笔记时，在 `notes.js` 的列表登记稳定的路由、标题、主题、摘要、关键词和渲染函数。目录、搜索和下一篇链接会自动更新。
+[研究笔记目录](https://www.luochang.ink/beyond-transformer/#notes) 收录独立文章和交互实验。新增笔记时，在 `notes.js` 的列表登记稳定的路由、标题、主题、摘要、关键词和渲染函数。目录、搜索和下一篇链接会自动更新。
 
-- [矩阵的表达力够吗？](http://localhost:5173/#representation) 可调节维数和记录数量，检验向量符号记忆的检索效果。
-- [切开序列，记忆会断吗？](http://localhost:5173/#ssd-chunks) 和 [Mamba-2](http://localhost:5173/#mamba-2) 共用单头 SSD 计算。用 `node training/check-ssd.mjs` 对照递推、完整矩阵与分块结果，覆盖非整块的序列结尾。
+- [矩阵的表达力够吗？](https://www.luochang.ink/beyond-transformer/#representation) 可调节维数和记录数量，检验向量符号记忆的检索效果。
+- [切开序列，记忆会断吗？](https://www.luochang.ink/beyond-transformer/#ssd-chunks) 和 [Mamba-2](https://www.luochang.ink/beyond-transformer/#mamba-2) 共用单头 SSD 计算。用 `node training/check-ssd.mjs` 对照递推、完整矩阵与分块结果，覆盖非整块的序列结尾。
 
 ## 本地运行
 
@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-打开 [状态空间模型](http://localhost:5173/#ssm)。在三维图中选择一列，按「选择步长 → 衰减旧状态 → 写入输入 → 投影读出」阅读下方公式。三维图默认使用简化计算。点击「回放实测」可载入一次本地推理保存的 France → is 算例，在同一画布选择状态分量。其他模型演示可复算的小规模算法，未加载预训练权重。网页可直接静态部署，无需 Python 或模型权重。
+打开 [状态空间模型](https://www.luochang.ink/beyond-transformer/#ssm)。在三维图中选择一列，按「选择步长 → 衰减旧状态 → 写入输入 → 投影读出」阅读下方公式。三维图默认使用简化计算。点击「回放实测」可载入一次本地推理保存的 France → is 算例，在同一画布选择状态分量。其他模型演示可复算的小规模算法，未加载预训练权重。网页可直接静态部署，无需 Python 或模型权重。
 
 ## 验证
 
@@ -52,7 +52,7 @@ npm run test:mamba
 
 ### 复现扩散页的小型去噪网络
 
-[LLaDA](http://localhost:5173/#llada) 和 [iLLaDA](http://localhost:5173/#illada) 使用分别训练的两个教学网络。每个网络有一个 12 维双向注意力头、24 维 tanh 隐藏层和字符分类器。固定长度示例遍历整句所有非空遮盖组合。分块示例只遮盖当前块，完整保留上一块。训练只在遮盖位置计算交叉熵，未复现原论文的全部加权和采样策略。
+[LLaDA](https://www.luochang.ink/beyond-transformer/#llada) 和 [iLLaDA](https://www.luochang.ink/beyond-transformer/#illada) 使用分别训练的两个教学网络。每个网络有一个 12 维双向注意力头、24 维 tanh 隐藏层和字符分类器。固定长度示例遍历整句所有非空遮盖组合。分块示例只遮盖当前块，完整保留上一块。训练只在遮盖位置计算交叉熵，未复现原论文的全部加权和采样策略。
 
 浏览器直接读取 `denoiser.json`，在每轮提交后重新执行前向计算。蓝线粗细反映所选空位对其他位置的注意力，注意力条形图还包括当前位置。候选球的高度表示该字的预测概率。
 
@@ -67,7 +67,7 @@ node training/check-denoiser.mjs
 
 ### 复现 TTT 的内层更新
 
-[TTT-Linear](http://localhost:5173/#ttt-linear) 和 [TTT-MLP](http://localhost:5173/#ttt-mlp) 在一个数字复述任务上单独训练。输入为四个取值在 −1 至 1 之间的数字，期望输出依次为 0 和前三个输入。单头学习器采用 [TTT 论文](https://arxiv.org/abs/2407.04620) 的投影视图、残差、层归一化及 4 倍扩展的 GELU 隐藏层，采用单样本更新。可对照[作者实现](https://github.com/test-time-training/ttt-lm-pytorch/blob/main/ttt.py)。演示省略主干网络、多头、位置旋转和动态步长。
+[TTT-Linear](https://www.luochang.ink/beyond-transformer/#ttt-linear) 和 [TTT-MLP](https://www.luochang.ink/beyond-transformer/#ttt-mlp) 在一个数字复述任务上单独训练。输入为四个取值在 −1 至 1 之间的数字，期望输出依次为 0 和前三个输入。单头学习器采用 [TTT 论文](https://arxiv.org/abs/2407.04620) 的投影视图、残差、层归一化及 4 倍扩展的 GELU 隐藏层，采用单样本更新。可对照[作者实现](https://github.com/test-time-training/ttt-lm-pytorch/blob/main/ttt.py)。演示省略主干网络、多头、位置旋转和动态步长。
 
 - 外层从复述误差反传，训练初始权重、归一化参数、投影与读出层。训练共 900 步，每步 64 条随机序列，使用固定随机种子。
 - 内层从当前输入产生键、重建目标与查询。浏览器逐项计算梯度，只更新学习器的矩阵和偏置。每次编辑输入都会从初始状态重算。
@@ -90,9 +90,9 @@ RWKV-7、xLSTM（mLSTM）、Gated DeltaNet 和 Kimi Linear（KDA）各自训练�
 
 ### 两个 JEPA 实验
 
-[LLM-JEPA](http://localhost:5173/#llm-jepa) 将四个函数词的下一词交叉熵与代码向量的余弦距离联合优化。描述与目标用查表编码，浏览器对一个共享的 3 × 3 矩阵做四次 SGD 更新。可以固定语言目标，只打乱辅助目标。
+[LLM-JEPA](https://www.luochang.ink/beyond-transformer/#llm-jepa) 将四个函数词的下一词交叉熵与代码向量的余弦距离联合优化。描述与目标用查表编码，浏览器对一个共享的 3 × 3 矩阵做四次 SGD 更新。可以固定语言目标，只打乱辅助目标。
 
-[VL-JEPA](http://localhost:5173/#vl-jepa) 将 6 × 6 双通道条纹图和问题编码输入 16 单元的隐藏层，预测三维单位向量。四个答案共用前一个实验的四个向量原型和读出矩阵，按索引映射到颜色和方向。用相邻两帧的方差决定是否执行读出。训练集覆盖全部 40 种位置、方向、颜色和问题组合，实验用于验证计算与选择性解码，不能作为泛化评测。
+[VL-JEPA](https://www.luochang.ink/beyond-transformer/#vl-jepa) 将 6 × 6 双通道条纹图和问题编码输入 16 单元的隐藏层，预测三维单位向量。四个答案共用前一个实验的四个向量原型和读出矩阵，按索引映射到颜色和方向。用相邻两帧的方差决定是否执行读出。训练集覆盖全部 40 种位置、方向、颜色和问题组合，实验用于验证计算与选择性解码，不能作为泛化评测。
 
 两个实验均未加载论文模型。运行 `.venv/bin/python training/jepa.py` 可重建权重与 PyTorch 参考值。运行 `node training/check-jepa.mjs` 比较像素预测、语言损失、辅助距离和每次更新后的矩阵，并检查阈值边界。
 
