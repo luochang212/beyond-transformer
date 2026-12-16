@@ -157,15 +157,28 @@ nav .active:after {
 }
 .tools {
   margin-left: auto;
-  gap: 24px;
+  gap: 14px;
 }
 #search {
   background: #f6f6f4;
   border: 1px solid #e7e7e2;
-  padding: 7px 10px;
   border-radius: 9px;
+  padding: 7px 10px;
   font-size: 13px;
   color: #747670;
+}
+.github {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  color: #6d6f69;
+}
+.github:is(:hover, :focus-visible) {
+  color: #df5621;
+  background: #f1f1ee;
 }
 kbd {
   font: 12px Arial;
@@ -930,6 +943,20 @@ main > p + .cards {
   .filters {
     mask-image: linear-gradient(90deg, #000 93%, transparent);
   }
+  .logo {
+    gap: 7px;
+    font-size: 17px;
+  }
+  .tools {
+    gap: 8px;
+  }
+  .github,
+  #search {
+    width: 35px;
+    height: 35px;
+    padding: 0;
+    justify-content: center;
+  }
 }
 @media (max-width: 600px) {
   dialog {
@@ -963,7 +990,7 @@ main > p + .cards {
 .hero canvas {
   pointer-events: none;
 }
-.mambaText h3 {
+.reader h3 {
   margin: 30px 0 8px;
   font-size: 19px;
 }

@@ -57,12 +57,12 @@ function illustration(id) {
 export function notebook(el, id) {
   const index = notes.findIndex((n) => n.id === id);
   if (index < 0) {
-    el.innerHTML = `<section class="notebook"><small class="label">RESEARCH NOTES</small><h1>研究笔记</h1><p>用公式和实验检验直觉。</p><div class="noteList">${notes.map((n) => `<a href="#${n.id}">${illustration(n.id)}<div><small>${n.topic}</small><h2>${n.title}</h2><p>${n.summary}</p></div><span aria-hidden="true">↗</span></a>`).join("")}</div></section>`;
+    el.innerHTML = `<small class="label rise">RESEARCH NOTES</small><h1 class="rise" style="--d:.07s">研究笔记</h1><p class="rise" style="--d:.14s">用公式和实验检验直觉。</p><div class="noteList">${notes.map((n) => `<a href="#${n.id}">${illustration(n.id)}<div><small>${n.topic}</small><h2>${n.title}</h2><p>${n.summary}</p></div><span aria-hidden="true">↗</span></a>`).join("")}</div>`;
     return;
   }
   const n = notes[index],
     next = notes[(index + 1) % notes.length];
-  el.innerHTML = `<section class="reader fieldnote"><a class="back" href="#notes">← 全部研究笔记</a><small class="label">RESEARCH NOTE　/　${n.topic}</small><h1>${n.title}</h1><div class="noteBody"></div><a class="next" href="#${next.id}">下一篇　${next.title} →</a></section>`;
+  el.innerHTML = `<div class="lesson fieldnote"><a class="back" href="#notes">← 全部研究笔记</a><div class="lead"><div><small class="label rise">RESEARCH NOTE　/　${n.topic}</small><h1 class="rise" style="--d:.07s">${n.title}</h1></div></div><div class="reader"><div class="noteBody"></div><a class="next" href="#${next.id}">下一篇　${next.title} →</a></div></div>`;
   n.render(el.querySelector(".noteBody"));
 }
 function chunks(el) {

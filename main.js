@@ -119,7 +119,7 @@ function render() {
   const id = location.hash.slice(1),
     r = routes.find((r) => r.id === id || slugs[r.id].includes(id));
   document
-    .querySelectorAll("header a")
+    .querySelectorAll("header .logo, header nav a")
     .forEach((a) =>
       a.classList.toggle(
         "active",
