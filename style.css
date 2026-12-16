@@ -10,6 +10,8 @@
 }
 html {
   overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 body {
   margin: 0;
@@ -57,6 +59,7 @@ button {
   color: inherit;
   text-decoration: none;
   cursor: pointer;
+  touch-action: manipulation;
   transition:
     color 0.18s,
     background-color 0.18s,
@@ -242,6 +245,7 @@ main > p,
   gap: 6px;
   overflow: auto;
   scrollbar-width: none;
+  overscroll-behavior-x: contain;
 }
 .filters button,
 .choices button {
@@ -318,6 +322,7 @@ table {
   position: relative;
   transition:
     translate 0.3s var(--ease),
+    scale 0.2s var(--ease),
     box-shadow 0.3s var(--ease),
     border-color 0.3s;
   box-shadow:
@@ -526,7 +531,7 @@ footer.wrap {
   footer.wrap {
     grid-template-columns: 1fr auto;
     gap: 16px 8px;
-    padding: 24px 0;
+    padding: 24px 0 calc(24px + env(safe-area-inset-bottom));
   }
   .footLinks {
     grid-row: 2;
@@ -561,6 +566,14 @@ dialog[open] {
 dialog::backdrop {
   background: #1115;
   backdrop-filter: blur(5px);
+}
+dialog[open]::backdrop {
+  animation: backdrop-in 0.25s ease-out;
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
 }
 form {
   padding: 18px;
@@ -669,6 +682,7 @@ button:disabled {
 }
 .scroll {
   overflow: auto;
+  overscroll-behavior-x: contain;
 }
 table {
   border-spacing: 0;
@@ -819,8 +833,10 @@ main > p + .cards {
     padding: 22px 16px;
   }
   .lead .label {
-    max-width: 78%;
-    line-height: 1.5;
+    max-width: none;
+    font-size: 11px;
+    line-height: 1.6;
+    letter-spacing: 0.08em;
   }
   .reader {
     font-size: 16px;
@@ -830,6 +846,18 @@ main > p + .cards {
   }
   aside {
     margin-top: 12px;
+  }
+  td,
+  th {
+    padding: 13px 12px;
+    font-size: 14px;
+  }
+  th {
+    min-width: 84px;
+    font-size: 13px;
+  }
+  td {
+    min-width: 168px;
   }
 }
 .track {
@@ -877,6 +905,9 @@ main > p + .cards {
   .card:hover {
     translate: none;
   }
+  .card:active {
+    scale: 0.985;
+  }
 }
 #progress {
   position: absolute;
@@ -914,6 +945,34 @@ body:has(.lesson) #progress {
 @media (max-width: 480px) {
   .filters {
     mask-image: linear-gradient(90deg, #000 93%, transparent);
+  }
+}
+@media (max-width: 600px) {
+  dialog {
+    inset: auto 0 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+    border-width: 1px 0 0;
+    border-radius: 18px 18px 0 0;
+  }
+  dialog[open] {
+    animation: sheet-in 0.34s var(--ease);
+  }
+  @keyframes sheet-in {
+    from {
+      translate: 0 100%;
+    }
+  }
+  dialog form {
+    padding: 16px 18px;
+  }
+  dialog form input {
+    font-size: 16px;
+  }
+  dialog section {
+    max-height: 58dvh;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
   }
 }
 

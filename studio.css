@@ -276,8 +276,15 @@
     display: none;
   }
   .studio button {
-    padding: 6px;
+    padding: 7px 8px;
+    min-height: 34px;
     font-size: 12px;
+  }
+  .studio .scrub button {
+    padding: 14px 0;
+  }
+  .studio .positions button {
+    padding: 8px 0;
   }
   .studio [data-stage] {
     left: 3px;
@@ -291,8 +298,8 @@
     font-size: 11px;
   }
   .studio select {
-    padding: 3px;
-    font-size: 11px;
+    padding: 4px 5px;
+    font-size: 12px;
   }
   .params > div {
     gap: 4px;
@@ -382,7 +389,7 @@
   }
   .stages button,
   .sceneTop a {
-    padding: 6px 4px;
+    padding: 7px 8px;
     font-size: 11px;
   }
   .sceneTop {
@@ -771,7 +778,7 @@
   }
   .walk button {
     font-size: 11px;
-    padding: 4px 6px;
+    padding: 6px 8px;
   }
   .camera span {
     display: none;
@@ -802,7 +809,7 @@
 @media (max-width: 560px) {
   .studio .sceneTop button {
     font-size: 11px;
-    padding: 5px 4px;
+    padding: 7px 8px;
   }
   .sceneTop {
     row-gap: 6px;
