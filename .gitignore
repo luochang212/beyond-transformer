@@ -4,3 +4,4 @@ dist/
 .model/
 .venv/
 __pycache__/
+.zcode/
