@@ -909,22 +909,6 @@ main > p + .cards {
     scale: 0.985;
   }
 }
-#progress {
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 100%;
-  height: 2px;
-  background: linear-gradient(90deg, #ed622b, #f79056);
-  transform: scaleX(0);
-  transform-origin: left;
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
-}
-body:has(.lesson) #progress {
-  opacity: 1;
-}
 .reader {
   animation: rise-in 0.5s var(--ease-soft) 0.08s backwards;
 }
@@ -999,9 +983,42 @@ body:has(.lesson) #progress {
   min-width: max-content;
 }
 .boot {
-  color: #747670;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 55vh;
+  padding: 24px 0;
+  color: #212220;
   font-size: 14px;
   animation: showBoot 0.15s 0.35s both;
+}
+.boot svg {
+  width: 32px;
+  height: 32px;
+  animation: bootFloat 1.6s ease-in-out infinite;
+}
+.boot span {
+  background: linear-gradient(90deg, #8a8c86 35%, #2b2c29 50%, #8a8c86 65%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: bootShimmer 1.8s linear infinite;
+}
+@keyframes bootFloat {
+  50% {
+    translate: 0 -5px;
+  }
+}
+@keyframes bootShimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
 }
 @keyframes showBoot {
   from {

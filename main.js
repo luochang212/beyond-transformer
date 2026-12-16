@@ -167,11 +167,8 @@ function reveal() {
     revealObserver.observe(el);
   });
 }
-const progress = $("#progress");
 const onScroll = () => {
   document.body.classList.toggle("scrolled", scrollY > 6);
-  const max = document.documentElement.scrollHeight - innerHeight;
-  progress.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
 };
 document.addEventListener("scroll", onScroll, { passive: true });
 onScroll();

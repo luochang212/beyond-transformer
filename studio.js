@@ -110,6 +110,7 @@ export function mount(el, id, alt, cases) {
     get("[data-action=network]").hidden = true;
     get("[data-action=mode]").hidden = true;
     get(".space").hidden = true;
+    get(".space").classList.add("ready");
     mechanismMode = true;
     draw();
   }
@@ -118,6 +119,7 @@ export function mount(el, id, alt, cases) {
       if (disposed) return;
       scene = spatial(get("canvas"), seek, id, alt, fallback);
       if (scene) draw();
+      get(".space").classList.add("ready");
     },
     () => {
       if (!disposed) fallback();

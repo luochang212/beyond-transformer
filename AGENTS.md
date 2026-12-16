@@ -39,8 +39,8 @@
 ## 目录结构与模块职责
 
 ```
-index.html            页面骨架：header / main / footer / 搜索 dialog / #progress
-main.js               hash 路由与页面渲染；搜索；滚动进度条与 reveal 观察器
+index.html            页面骨架：header / main / footer / 搜索 dialog / 加载态
+main.js               hash 路由与页面渲染；搜索；滚动头部阴影与 reveal 观察器
 style.css             全局浅色主题、design token（:root）、动效与响应式
 visuals.js            首页 hero canvas 波纹 + 6 条路线卡片 SVG 示意图
 lab.js                arXiv 追踪链接生成
