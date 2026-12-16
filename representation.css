@@ -1,0 +1,110 @@
+.fieldnote {
+  --ink: #c55222;
+}
+.fieldnote h1 {
+  font-size: clamp(28px, 5vw, 46px);
+}
+.fieldnote .thesis {
+  font-size: 1.12em;
+}
+.fieldnote a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fieldnote .identity,
+.bitlab {
+  background: white;
+  border: 1px solid #dedfd9;
+  padding: clamp(12px, 3vw, 26px);
+  border-radius: 14px;
+}
+.identity {
+  text-align: center;
+  font: 1em/1.7 monospace;
+}
+.bithead,
+.bitlab label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.bitlab label,
+.bitlab button,
+.bitlab select,
+.outcome {
+  font-size: 14px;
+}
+.bitlab label {
+  margin: 12px 0;
+}
+.bitlab input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--ink);
+}
+.bitlab button {
+  color: var(--ink);
+}
+.bitlab select {
+  border: 1px solid #ddd;
+  background: white;
+  border-radius: 6px;
+  padding: 5px 12px;
+  color: inherit;
+}
+.bits > div {
+  display: grid;
+  grid-template-columns: 64px repeat(16, 1fr);
+  gap: 3px;
+  font: 14px/32px monospace;
+  margin: 4px 0;
+}
+.bits span {
+  text-align: center;
+  border-radius: 4px;
+  background: #efefeb;
+}
+.bits .one {
+  background: #274745;
+  color: white;
+}
+.bits .miss {
+  background: #d9561e;
+  color: white;
+}
+.outcome {
+  margin-top: 16px;
+}
+.outcome p {
+  margin: 3px 0;
+}
+@media (max-width: 600px) {
+  .bits > div {
+    grid-template-columns: 48px repeat(16, 1fr);
+    gap: 1px;
+    font: 11px/24px monospace;
+  }
+  .fieldnote h2 {
+    font-size: 20px;
+  }
+  .bitlab small {
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 950px) {
+  header .wrap {
+    gap: 2%;
+  }
+  nav {
+    gap: 15px;
+  }
+}
+@media (max-width: 760px) {
+  nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+}

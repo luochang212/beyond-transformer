@@ -1,0 +1,507 @@
+.lesson .lead {
+  margin: 14px 0 24px;
+  background: none;
+  border: none;
+}
+.lesson .lead > div:first-child {
+  padding: 8px 0;
+}
+.lesson h1 {
+  font-size: 38px;
+  margin: 10px 0 6px;
+}
+.lesson .lead .art {
+  height: 136px;
+  width: 29%;
+  border-radius: 16px;
+}
+.studio {
+  background: white;
+  border: 1px solid #dedfd9;
+  border-radius: 18px;
+  padding: 24px;
+  max-width: 100%;
+  --wash: color-mix(in srgb, var(--ink) 7%, white);
+}
+.studioHead,
+.variants,
+.rounds,
+.memory,
+.cells,
+.adjust,
+.transport,
+.scrub,
+.explanation > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.studioHead,
+.adjust {
+  justify-content: space-between;
+}
+.studio .variants,
+.rounds {
+  gap: 3px;
+  border-radius: 9px;
+  background: #f4f4f1;
+  padding: 3px;
+}
+.studio button,
+.studio select {
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  justify-content: center;
+}
+.studio button:hover {
+  color: var(--ink);
+  background: var(--wash);
+}
+.studio [aria-pressed="true"],
+.studio [aria-current="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #0001;
+  color: var(--ink);
+  font-weight: 600;
+}
+.scope {
+  color: #696b66;
+  margin: 8px 0 16px;
+  font-size: 14px;
+}
+.board {
+  background:
+    radial-gradient(#dedfdc 0.8px, transparent 1px) center/15px 15px,
+    #fafaf8;
+  padding: 14px 24px 20px;
+  border: 1px solid #e8e9e4;
+  border-radius: 12px;
+}
+.rounds,
+.memory {
+  width: fit-content;
+  margin: auto;
+}
+.rounds button {
+  font: 13px monospace;
+  padding: 6px 16px;
+}
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5%;
+  margin: 22px 0;
+}
+.studio .unit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: white;
+  border: 1px solid #dddeda;
+  border-radius: 12px;
+  min-width: 0;
+  min-height: 108px;
+  position: relative;
+  padding: 10px 6px;
+}
+.unit small {
+  font-size: 11px;
+}
+.unit b {
+  font-size: 16px;
+}
+.unit.future {
+  color: #858780;
+}
+.unit.current {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 4px var(--wash);
+  color: var(--ink);
+  background: var(--wash);
+}
+.unit:not(:first-child):before {
+  content: "";
+  position: absolute;
+  width: 24%;
+  height: 1px;
+  background: #bdbfb8;
+  right: 101%;
+  top: 50%;
+}
+.unit:not(:first-child):after {
+  content: "";
+  position: absolute;
+  right: 102%;
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-top: 1px solid #a8aaa4;
+  border-right: 1px solid #a8aaa4;
+  transform: rotate(45deg);
+}
+.unit.current:not(:first-child):after {
+  border: 0;
+  background: var(--ink);
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  animation: travel 0.65s ease-in-out both;
+}
+@keyframes travel {
+  from {
+    right: 124%;
+  }
+  to {
+    right: 99%;
+  }
+}
+.cells {
+  gap: 3px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.cells span {
+  font: 13px/26px monospace;
+  min-width: 22px;
+  padding: 0 4px;
+  color: #30332f;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) var(--shade, 0%), #f5f5f2);
+}
+.current .cells {
+  animation: arrive 0.38s 0.45s both;
+}
+.unit:first-child .cells {
+  animation-delay: 0s;
+}
+@keyframes arrive {
+  from {
+    transform: translateY(5px);
+    opacity: 0;
+  }
+}
+.memory {
+  padding: 9px 14px;
+  border: 1px solid #dedfd9;
+  border-radius: 10px;
+  background: white;
+  font-size: 13px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.memory svg {
+  color: var(--ink);
+}
+.memory .changed {
+  outline: 1px solid var(--ink);
+  animation: write 0.65s 0.6s both;
+}
+@keyframes write {
+  from {
+    background: var(--ink);
+    color: white;
+    transform: scale(1.1);
+  }
+}
+.explanation {
+  margin: 16px 0;
+  min-height: 68px;
+}
+.explanation > div {
+  flex-wrap: wrap;
+  color: var(--ink);
+}
+.explanation code {
+  color: #202220;
+  background: #f6f6f3;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.explanation p {
+  margin-top: 6px;
+}
+.adjust {
+  padding-bottom: 16px;
+}
+.adjust label {
+  gap: 16px;
+  font-size: 14px;
+}
+.adjust input {
+  width: 180px;
+  accent-color: var(--ink);
+}
+.adjust small {
+  color: #777;
+}
+.transport {
+  border-top: 1px solid #eee;
+  padding-top: 16px;
+}
+.transport button {
+  padding: 9px;
+}
+.transport button:disabled {
+  opacity: 0.3;
+}
+.transport [data-action="play"] {
+  background: var(--ink);
+  color: white;
+  padding: 8px 16px;
+  white-space: nowrap;
+}
+.transport select {
+  border: 1px solid #ddd;
+  background: white;
+}
+.scrub {
+  flex: 1;
+  gap: 0;
+}
+.scrub button {
+  flex: 1;
+  border-radius: 0;
+  padding: 10px 1px;
+}
+.scrub button:nth-child(4n) {
+  margin-right: 4px;
+}
+.scrub button:after {
+  content: "";
+  width: 100%;
+  height: 6px;
+  background: #e5e6e2;
+  border-radius: 2px;
+}
+.scrub button.done:after,
+.scrub button:hover:after {
+  background: var(--ink);
+}
+@media (max-width: 960px) {
+  .pipeline {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px 8%;
+  }
+  .unit:nth-child(4) {
+    grid-area: 2/1;
+  }
+  .unit:nth-child(3):before {
+    width: 1px;
+    height: 22px;
+    right: 50%;
+    top: -23px;
+  }
+  .unit:nth-child(3):after {
+    right: calc(50% - 3px);
+    top: -10px;
+    transform: rotate(135deg);
+  }
+  .unit:nth-child(4):before {
+    right: auto;
+    left: 101%;
+    width: 17%;
+  }
+  .unit:nth-child(4):after {
+    right: auto;
+    left: 102%;
+    transform: rotate(-135deg);
+  }
+  .unit:nth-child(2):before {
+    width: 17%;
+  }
+  .unit.current:nth-child(3):after {
+    animation-name: down;
+  }
+  .unit.current:nth-child(4):after {
+    animation-name: left;
+  }
+  @keyframes down {
+    from {
+      top: -23px;
+    }
+    to {
+      top: -4px;
+    }
+  }
+  @keyframes left {
+    from {
+      left: 117%;
+    }
+    to {
+      left: 99%;
+    }
+  }
+}
+@media (max-width: 760px) {
+  .lesson .lead .art {
+    display: none;
+  }
+  .lesson h1 {
+    font-size: 28px;
+  }
+  .lesson .lead {
+    margin-bottom: 10px;
+  }
+  .studio {
+    padding: 12px;
+  }
+  .studioHead {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .studioHead h2 {
+    font-size: 18px;
+  }
+  .variants button,
+  .rounds button {
+    font-size: 12px;
+    padding: 5px 7px;
+    white-space: nowrap;
+  }
+  .scope,
+  .explanation p {
+    font-size: 13px;
+  }
+  .board {
+    padding: 10px 7px;
+  }
+  .pipeline {
+    margin: 14px 0;
+  }
+  .studio .unit {
+    min-height: 96px;
+    gap: 3px;
+  }
+  .unit b {
+    font-size: 14px;
+  }
+  .cells span {
+    font: 11px/21px monospace;
+    padding: 0 2px;
+    min-width: 16px;
+  }
+  .memory {
+    padding: 6px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .memory b {
+    width: 100%;
+    text-align: center;
+  }
+  .memory small,
+  .adjust small {
+    display: none;
+  }
+  .adjust label {
+    width: 100%;
+    gap: 8px;
+  }
+  .adjust input {
+    width: 46%;
+  }
+  .explanation > div {
+    gap: 4px;
+  }
+  .explanation code {
+    font-size: 12px;
+  }
+  .transport {
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: space-between;
+    padding-top: 6px;
+  }
+  .transport button,
+  .transport select {
+    padding: 5px;
+  }
+  .transport [data-action="play"] {
+    padding: 6px 9px;
+  }
+  .transport code {
+    font-size: 11px;
+  }
+  .scrub {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .scrub button {
+    padding: 8px 1px;
+  }
+  .rounds {
+    max-width: 100%;
+    overflow: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio *,
+  .studio *:after {
+    animation: none !important;
+  }
+}
+.insight {
+  display: grid;
+  grid-template-columns: minmax(300px, 34%) auto;
+  align-items: center;
+  gap: 24px;
+  margin: 14px 0;
+}
+.insight figure {
+  margin: 0;
+  text-align: center;
+  color: var(--ink);
+  border-right: 1px solid #eee;
+  padding-right: 16px;
+}
+.insight svg {
+  height: 96px;
+  width: 100%;
+  display: block;
+}
+.insight figcaption {
+  font-size: 12px;
+  color: #686b66;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flowLine {
+    stroke-dasharray: 350;
+    animation: tracePath 0.75s both;
+  }
+  @keyframes tracePath {
+    from {
+      stroke-dashoffset: 350;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+@media (max-width: 760px) {
+  .insight {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0;
+    align-items: stretch;
+  }
+  .insight figure {
+    border: none;
+    padding: 0;
+  }
+  .insight svg {
+    height: 78px;
+  }
+  .explanation {
+    margin: 0 0 6px;
+  }
+  .studio .transport {
+    position: sticky;
+    bottom: 0;
+    background: white;
+    z-index: 2;
+    padding-bottom: 6px;
+  }
+}
