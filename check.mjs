@@ -179,7 +179,7 @@ try {
           }
         });
         assert.equal(
-          await page.locator(".reader .katex").count(),
+          await page.locator(".reader .math .katex").count(),
           formulasPerLesson[id],
         );
         assert.equal(await page.locator(".probe,.lab,.katex-error").count(), 0);

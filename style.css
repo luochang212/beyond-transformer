@@ -998,6 +998,9 @@ main > p + .cards {
   padding: 14px 8px;
   font-size: clamp(13px, 2vw, 17px);
 }
+.reader p .katex {
+  font-size: 1.05em;
+}
 .reader .katex-display {
   margin: 0.4em 0;
 }
