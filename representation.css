@@ -108,3 +108,120 @@
     gap: 4px;
   }
 }
+.notebook {
+  max-width: 900px;
+  margin: auto;
+}
+.noteList {
+  margin-top: 48px;
+  border-top: 1px solid #d4d6ce;
+}
+.noteList a {
+  display: grid;
+  grid-template-columns: 96px 1fr 32px;
+  align-items: center;
+  gap: 32px;
+  border-bottom: 1px solid #d4d6ce;
+  padding: 32px 0;
+}
+.noteList a:hover h2,
+.noteList a:focus-visible h2,
+.noteList small {
+  color: #ac461d;
+}
+.noteList h2 {
+  font-size: clamp(20px, 3vw, 27px);
+  line-height: 1.4;
+  margin: 5px 0;
+}
+.noteList p {
+  margin: 0;
+  color: #5f645c;
+}
+.noteList span {
+  font-size: 24px;
+}
+.fieldnote .back {
+  display: block;
+  margin-bottom: 28px;
+  font-size: 14px;
+}
+.fieldnote .next {
+  display: block;
+  border-top: 1px solid #d4d6ce;
+  padding: 24px 0;
+  margin-top: 50px;
+}
+.boundary {
+  padding: 18px;
+  border: 1px solid #ddd;
+  border-radius: 14px;
+  background: white;
+}
+.boundary label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 16px;
+  font-size: 14px;
+}
+.boundary input {
+  width: 17px;
+  height: 17px;
+}
+.boundary select {
+  font: inherit;
+  padding: 3px 10px;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  background: white;
+  color: inherit;
+}
+.boundary table {
+  margin: 16px 0;
+  font: clamp(11px, 2.9vw, 16px)/1.8 monospace;
+  text-align: right;
+}
+.boundary td,
+.boundary th {
+  padding: 8px 2px;
+  min-width: 0;
+  position: static;
+  background: none;
+}
+.boundary .cut > * {
+  border-top: 2px solid #53605f;
+}
+.boundary td:nth-child(2) {
+  color: #7355b5;
+}
+.boundary td:nth-child(3) {
+  color: #00735a;
+}
+.boundary .lost {
+  color: #b44212;
+  font-weight: bold;
+}
+@media (max-width: 620px) {
+  .noteList a {
+    grid-template-columns: 52px 1fr;
+    gap: 16px;
+    align-items: start;
+    padding: 24px 0;
+  }
+  .noteList svg {
+    margin-top: 6px;
+  }
+  .noteList span {
+    display: none;
+  }
+  .noteList p {
+    font-size: 14px;
+  }
+  .boundary {
+    padding: 9px;
+  }
+  .boundary label {
+    margin-right: 6px;
+  }
+}

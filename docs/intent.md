@@ -1,6 +1,6 @@
 # 开发意图
 
-本仓库用于记录和理解非 Transformer 的 LLM 技术路线，让算法研究员通过 Web 界面学习和理解 Transformer 以外的大模型技术路线。
+Beyond Transformer 用于记录和理解超越标准 Transformer 的大模型技术路线，让算法研究员通过 Web 界面探索模型架构、训练目标和生成方法。
 
 ## 基础设施
 

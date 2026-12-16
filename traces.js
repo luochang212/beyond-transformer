@@ -1,26 +1,32 @@
+import { jepa } from "./jepa.js";
+import { ssd } from "./ssd.js";
+import { learn } from "./ttt.js";
+import { denoise, contexts } from "./denoiser.js";
 const f = (x) => String(+x.toFixed(3));
 const vec = (a) => "[" + a.map(f).join(", ") + "]";
 const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
-const xs = [1, 0.2, -0.5, 0.8];
+export const inputs = Object.freeze([1, 0.2, -0.5, 0.8]);
 export const variants = {
-  jepa: ["LLM-JEPA"],
+  jepa: ["LLM-JEPA", "VL-JEPA"],
   ssm: ["Mamba", "Mamba-2"],
   rnn: ["RWKV-7", "xLSTM · mLSTM"],
   linear: ["Gated DeltaNet", "Kimi Linear · KDA"],
   ttt: ["TTT-Linear", "TTT-MLP"],
 
-  diffusion: ["LLaDA / iLLaDA"],
+  diffusion: ["LLaDA", "iLLaDA"],
 };
 export const parameters = {
   jepa: ["辅助权重 λ", 0.5, 1],
   ssm: ["步长倍率", 1, 2],
   rnn: ["保留率", 0.8, 1],
   linear: ["键相似度", 0.6, 1],
-  ttt: ["学习率", 0.5, 1],
+  ttt: ["学习率 η", 0.1, 0.2],
 
-  diffusion: ["每轮填入", 1, 3],
+  diffusion: ["每轮填入", 2, 3],
 };
-export function trace(id, p, alt = false) {
+export function trace(id, p, alt = false, xs = inputs, seed = 0) {
+  if (id === "ssm" && alt) return ssd(xs, p, seed || 2);
+  if (id === "ttt") return learn(xs, p, alt);
   const frames = [];
   let state = [],
     round = 0;
@@ -37,66 +43,37 @@ export function trace(id, p, alt = false) {
     state = next;
   }
   let scope, label;
-  if (id === "jepa") {
+  if (id === "jepa") return jepa(p, alt, seed);
+  if (id === "diffusion") {
     scope =
-      "LLM-JEPA · 固定编码器，训练一个预测方向。角度以弧度表示，示例语言损失固定为 1。";
-    label = "预测方向 θ";
-    state = [Math.PI / 2];
-    for (round = 0; round < 4; round++) {
-      const a = state[0],
-        loss = 1 - Math.cos(a),
-        next = a - 0.5 * p * Math.sin(a);
-      step(
-        "配对编码",
-        [0, 1, 1, 0],
-        "描述 → [0, 1] · 代码 → [1, 0]",
-        "把同一个任务的文字描述与代码配成一对。前两格表示描述，后两格表示目标代码。",
-      );
-      step(
-        "预测表示",
-        [Math.cos(a), Math.sin(a)],
-        "P(E(x)) = [cos θ, sin θ]",
-        "用单位向量模拟预测器输出。目标方向固定在横轴正向。",
-      );
-      step(
-        "联合损失",
-        [loss, 1 + p * loss],
-        "L = 1 + λ(1 − cos θ)",
-        "第一格为余弦距离，第二格为总损失。表征越接近，辅助惩罚越小。",
-      );
-      step(
-        "更新预测器",
-        [next],
-        "θ′ = θ − 0.5λ sin θ",
-        "仅更新预测角度，学习率为 0.5。将 λ 设为零可观察停用辅助目标时的变化。",
-        [next],
-      );
-    }
-  } else if (id === "diffusion") {
-    scope = "共享的掩码去噪机制 · 候选词和置信度为预设值，采用固定数量解锁策略";
+      (alt
+        ? "iLLaDA · 每块三个位置，整块解码后检查结束符"
+        : "LLaDA · 固定六个位置，低置信度位置继续遮盖") +
+      " · 本地训练的 12 维单头双向网络，使用教学语料，未使用原模型权重。";
     label = "序列";
-    state = ["□", "□", "□", "□", "□", "□"];
-    const words = [..."模型学习语言"];
+    state = [...contexts[Number(alt)][seed]];
     while (state.includes("□")) {
-      const scores = [0.87, 0.78, 0.68, 0.73, 0.83, 0.95].map((s, i) =>
-        state[i] === "□" ? Math.min(0.99, s + 0.01 * round) : 0,
+      const predictions = denoise(state, alt);
+      const scores = predictions.map((row, i) =>
+        state[i] === "□" ? row.choices[0].p : 0,
       );
+      const words = predictions.map((row) => row.choices[0].word);
       const order = scores
         .map((_, i) => i)
         .filter((i) => scores[i])
         .sort((a, b) => scores[b] - scores[a])
         .slice(0, p);
       step(
-        "双向上下文",
+        alt ? "当前块" : "双向上下文",
         state,
-        "□ = MASK",
-        "所有空位同时查看当前序列中已知的左右文。",
+        "A = softmax(QKᵀ / √12)",
+        "每个位置都可以关注左右两侧。下方选一个空位，查看它在本轮给每个位置的注意力权重。",
       );
       step(
         "并行预测",
         words.map((w, i) => (scores[i] ? w : "·")),
         "p(词元 | 当前序列)",
-        "每个空位产生一个候选。这里用预设候选代替神经网络输出，· 表示已确定。",
+        "把注意力汇总结果与当前位置向量拼接，经隐藏层和 softmax 得到每个字的概率。· 表示已确定。",
       );
       step(
         "置信度排序",
@@ -105,13 +82,28 @@ export function trace(id, p, alt = false) {
         "按置信度从高到低选取空位，已确定位置的分数置零。",
       );
       const next = state.map((w, i) => (order.includes(i) ? words[i] : w));
+      const expand =
+        alt && next.length < 6 && !next.includes("□") && !next.includes("终");
+      if (expand) next.push("□", "□", "□");
       step(
-        "更新序列",
+        alt ? "检查块边界" : "更新序列",
         next,
-        "剩余掩码 = " + next.filter((w) => w === "□").length,
-        "仅保留选中位置，其余空位下一轮重新预测。",
+        expand
+          ? "追加 3 个空位"
+          : next.includes("终") && !next.includes("□")
+            ? "整块完成 · 停止"
+            : alt && !next.includes("□")
+              ? "已到长度上限"
+              : "剩余掩码 = " + next.filter((w) => w === "□").length,
+        alt
+          ? "终代表结束符。完成整块后，有结束符就停止，否则追加下一块，最多两块。"
+          : "提交本轮得分最高的位置，其余位置留给下一轮重新预测。",
         next,
       );
+      for (const frame of frames.slice(-4)) {
+        frame.predictions = predictions;
+        frame.result = next;
+      }
       round++;
     }
   } else {
@@ -119,18 +111,15 @@ export function trace(id, p, alt = false) {
       ssm: [0, 0],
       rnn: alt ? [0, 0, 0, 0] : [0, 0],
       linear: [0, 0],
-      ttt: alt ? [0.5, 1] : [0.5],
     }[id];
     for (const x of xs) {
       const [a, b, c, d] = state;
       switch (id) {
         case "ssm": {
-          scope = alt
-            ? "Mamba-2 · 单头共享衰减，逐步展开 SSD 递推，省略分块并行"
-            : "Mamba · 两个对角通道，示例投影生成步长，省略外层卷积与门控";
+          scope = "Mamba · 两个对角通道，示例投影生成步长，省略外层卷积与门控";
           label = "状态 h";
           const delta = p * (x > 0.5 ? 1 : 0.2),
-            decay = [Math.exp(-delta), Math.exp(-(alt ? 1 : 2) * delta)],
+            decay = [Math.exp(-delta), Math.exp(-2 * delta)],
             keep = state.map((v, i) => v * decay[i]),
             h = keep.map((v, i) => v + delta * x * [1, 0.5][i]);
           step(
@@ -143,9 +132,7 @@ export function trace(id, p, alt = false) {
             "衰减旧状态",
             keep,
             `exp(ΔA) = ${vec(decay)}`,
-            alt
-              ? "同一头内两个分量共享衰减。这里只计算旧状态的贡献。"
-              : "两个通道的衰减速率分别是 1 和 2。第二个通道更快遗忘。",
+            "两个通道的衰减速率分别是 1 和 2。第二个通道更快遗忘。",
           );
           step(
             "写入输入",
@@ -249,45 +236,6 @@ export function trace(id, p, alt = false) {
               "始终查询第一个键。在第二步观察新写入对旧答案的影响。",
             );
           }
-          break;
-        }
-        case "ttt": {
-          scope = alt
-            ? "两层标量 MLP · tanh 激活，单样本梯度下降，无偏置"
-            : "标量线性学习器 · 单样本梯度下降，固定输入键为 1";
-          label = alt ? "权重 w₁ w₂" : "权重 w";
-          const h = Math.tanh(a),
-            y = alt ? b * h : a,
-            e = y - x,
-            g = alt ? [e * b * (1 - h * h), e * h] : [e],
-            w = state.map((z, i) => z - p * g[i]);
-          step(
-            "前向预测",
-            [y, x],
-            alt ? "ŷ = w₂ tanh(w₁)" : "ŷ = w × 1",
-            "第一格是学习器的预测，第二格是当前自监督目标。",
-          );
-          step(
-            "反向传播",
-            g,
-            `L = ½(ŷ − x)² = ${f((e * e) / 2)}`,
-            alt
-              ? "链式法则得到两个梯度，分别为误差乘 w₂(1−tanh²(w₁)) 和误差乘 tanh(w₁)。"
-              : "损失对权重的梯度为预测减去目标。负梯度会让权重增大。",
-          );
-          step(
-            "梯度更新",
-            w,
-            `W′ = W − ${p} × ${vec(g)}`,
-            "只更新这段上下文中的学习器。将学习率设为 0 可冻结记忆。",
-            w,
-          );
-          step(
-            "重新查询",
-            [alt ? w[1] * Math.tanh(w[0]) : w[0]],
-            "y = f(1; W′)",
-            "用相同的输入再次查询，与本轮第一次预测比较。",
-          );
           break;
         }
       }

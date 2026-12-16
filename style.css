@@ -231,7 +231,6 @@ main > p,
 }
 .card,
 .lead,
-.lab,
 table {
   border: 1px solid #e2e3de;
   background: white;
@@ -302,7 +301,7 @@ h2 {
   gap: 8px;
   flex-wrap: wrap;
 }
-.tags span,
+.tags a,
 aside a {
   font:
     13px/1.4 ui-monospace,
@@ -407,16 +406,12 @@ li {
   margin: 12px 0;
   color: #41463f;
 }
-.math,
-.lab {
+.math {
   padding: 24px;
   background: white;
   border-radius: 12px;
   overflow: auto;
   text-align: center;
-}
-.lab {
-  text-align: left;
 }
 label {
   justify-content: space-between;
@@ -424,34 +419,6 @@ label {
 label input {
   width: 54%;
   accent-color: var(--ink);
-}
-.bars {
-  display: flex;
-  height: 140px;
-  margin: 40px 0 32px;
-  align-items: end;
-  justify-content: space-around;
-  border-bottom: 1px solid #ccc;
-}
-.bars div {
-  background: var(--ink);
-  width: 7%;
-  position: relative;
-  border-radius: 4px 4px 0 0;
-}
-.bars b,
-.bars span {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  font: 12px monospace;
-}
-.bars b {
-  top: -20px;
-}
-.bars span {
-  bottom: 0;
-  transform: translate(-50%, 22px);
 }
 .choices {
   flex-wrap: wrap;
@@ -616,12 +583,6 @@ main > p + .cards {
   .reader {
     font-size: 16px;
   }
-  .lab {
-    padding: 12px;
-  }
-  .bars b {
-    font-size: 10px;
-  }
   article {
     display: block;
   }
@@ -637,15 +598,7 @@ main > p + .cards {
   padding: 7px 13px;
   font-size: 14px;
 }
-.masks {
-  font: 15px/2 monospace;
-  letter-spacing: 0.12em;
-  color: var(--ink);
-}
 @media (prefers-reduced-motion: no-preference) {
-  .bars div {
-    transition: height 0.14s;
-  }
   .reader,
   .cards {
     animation: enter 0.25s ease-out;
@@ -658,18 +611,6 @@ main > p + .cards {
   }
 }
 @media (max-width: 480px) {
-  .bars span {
-    font-size: 9px;
-  }
-  .lab label {
-    font-size: 14px;
-  }
-  .lab input {
-    width: 43%;
-  }
-  .masks {
-    letter-spacing: 0;
-  }
   .filters {
     mask-image: linear-gradient(90deg, #000 93%, transparent);
   }
@@ -677,4 +618,39 @@ main > p + .cards {
 
 .hero canvas {
   pointer-events: none;
+}
+.mambaText h3 {
+  margin: 30px 0 8px;
+  font-size: 19px;
+}
+.reader .math {
+  padding: 14px 8px;
+  font-size: clamp(13px, 2vw, 17px);
+}
+.reader .katex-display {
+  margin: 0.4em 0;
+}
+.tags a {
+  position: relative;
+  z-index: 1;
+}
+.reader .math .katex-display {
+  text-align: center;
+  min-width: max-content;
+}
+.boot {
+  color: #747670;
+  font-size: 14px;
+  animation: showBoot 0.15s 0.35s both;
+}
+@keyframes showBoot {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+main:has(.boot) + footer {
+  visibility: hidden;
 }

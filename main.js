@@ -1,6 +1,5 @@
-import { representation } from "./representation";
+import { notebook, isNote, searchNotes } from "./notes";
 import {
-  Search,
   ArrowUpRight,
   ArrowRight,
   ArrowLeft,
@@ -9,11 +8,11 @@ import {
   createElement,
   Check,
 } from "lucide";
-import katex from "katex";
+
 import "katex/dist/katex.min.css";
-import "./style.css";
+
 import { routes } from "./data";
-import { experiment, track } from "./lab";
+import { track } from "./lab";
 import { diagram, wave } from "./visuals";
 const $ = (s) => document.querySelector(s);
 const icon = (type, size = 18) =>
@@ -37,10 +36,8 @@ const paper = ([id, title, note]) =>
   )
     .map((r) => `<a href="#${r.id}">${r.name}</a>`)
     .join("")}</aside></article>`;
-$("#search").innerHTML =
-  icon(Search) + "<span>搜索模型或论文</span><kbd>⌘ K</kbd>";
 function cards(data) {
-  return `<div class="cards ${list ? "list" : ""}">${data.map((r) => `<section class="card" style="--ink:${r.color}"><div class="art"><small>FIG. ${num(r)}</small>${diagram(r.id)}</div><div class="copy"><a href="#${r.id}"><h2>${r.name} ${icon(ArrowUpRight, 21)}</h2></a><p>${r.desc}</p><div class="tags">${r.models.map((m) => `<span>${m}</span>`).join("")}</div></div></section>`).join("")}</div>`;
+  return `<div class="cards ${list ? "list" : ""}">${data.map((r) => `<section class="card" style="--ink:${r.color}"><div class="art"><small>FIG. ${num(r)}</small>${diagram(r.id)}</div><div class="copy"><a href="#${r.id}"><h2>${r.name} ${icon(ArrowUpRight, 21)}</h2></a><p>${r.desc}</p><div class="tags">${r.models.map((m, i) => `<a href="#${slugs[r.id][i]}">${m} ↗</a>`).join("")}</div></div></section>`).join("")}</div>`;
 }
 function catalog() {
   const data = routes.filter((r) => r.group === group || group === groups[0]);
@@ -73,42 +70,44 @@ function compare() {
       )
       .join("")}</table></div>`;
 }
+import { experiment } from "./experiments";
 import { mount } from "./studio";
-import { probe } from "./probe";
+import { article, slugs } from "./lessons";
 let stopStudio;
-function lesson(r) {
-  main.innerHTML = `<div class="lesson" style="--ink:${r.color}"><a class="back" href="#">${icon(ArrowLeft)} 路线图谱</a><div class="lead"><div>${heading("FIG. " + num(r) + "　" + r.en, r.name, r.desc)}</div><div class="art">${diagram(r.id)}</div></div>${r.id === "ssm" ? '<section class="probe"></section>' : ""}<section class="studio"></section><div class="reader"><h2>01　${r.method}</h2><p>${r.intro}</p><ol>${r.steps
-    .split("|")
-    .map((s) => "<li>" + s + "</li>")
-    .join(
-      "",
-    )}</ol><div class="math">${katex.renderToString(r.formula)}</div><h2>02　参数实验</h2><p>${r.note}</p><section class="lab"><label>${r.param}<input type="range" min="0" max="1" step="0.01" value="${r.start}"><output></output></label><div id="chart"></div><small>简化数值示例 · 非模型实测</small></section><h2>03　优势与局限</h2><p><strong>优势　</strong>${r.pro}</p><p><strong>局限　</strong>${r.con}</p><h2>04　潜力兑现前提</h2><p>${r.condition}</p><p><strong>建议实验　</strong>${r.test}</p><h2>05　关键论文</h2>${r.papers.map(paper).join("")}${track(r)}<a class="next" href="#${routes[(routes.indexOf(r) + 1) % routes.length].id}">下一篇　${routes[(routes.indexOf(r) + 1) % routes.length].name} ${icon(ArrowRight)}</a></div></div>`;
-  const stopDemo = mount($(".studio"), r.id);
-  const stopProbe = r.id === "ssm" ? probe($(".probe")) : null;
-  stopStudio = () => {
-    stopDemo();
-    stopProbe?.();
-  };
-  const slider = $(".lab input");
-  slider.oninput = () => {
-    const v = +slider.value;
-    $(".lab output").textContent = v.toFixed(2);
-    $("#chart").innerHTML = experiment(r, v);
-  };
-  slider.oninput();
+function lesson(r, variant) {
+  const key = slugs[r.id][variant];
+  const model = r.models[variant];
+  const trial = experiment(key, r.id, !!variant);
+  const demo = {
+    ssm: [18, 10],
+    rnn: [7, 7],
+    linear: [7, 14],
+    ttt: [6, 6],
+    diffusion: [2, 7],
+    jepa: [3, 11],
+  }[r.id][variant];
+
+  const next = variant ? routes[(routes.indexOf(r) + 1) % routes.length] : r;
+  const nextIndex = 1 - variant;
+  const papersForModel = r.papers.length === 1 ? r.papers : [r.papers[variant]];
+  main.innerHTML = `<div class="lesson" style="--ink:${r.color}"><a class="back" href="#">${icon(ArrowLeft)} 路线图谱</a><div class="lead"><div>${heading("FIG. " + num(r) + "　" + r.en, model, trial.lead)}</div></div><section class="studio"></section><div class="reader">${article(key)}<button data-example="${demo}">${key === "mamba" ? "回放 France → is 实测" : ["linear", "rnn"].includes(r.id) ? "切到手算模式并查看算例" : "恢复默认值并查看算例"} ↑</button>${trial.html}<h2>05　关键论文</h2>${papersForModel.map(paper).join("")}${track(r)}<a class="next" href="#${slugs[next.id][nextIndex]}">下一篇　${next.models[nextIndex]} ${icon(ArrowRight)}</a></div></div>`;
+  stopStudio = mount($(".studio"), r.id, !!variant, trial.cases);
 }
 function render() {
   stopStudio?.();
   stopStudio = null;
   const id = location.hash.slice(1),
-    r = routes.find((r) => r.id === id);
+    r = routes.find((r) => r.id === id || slugs[r.id].includes(id));
   document
     .querySelectorAll("header a")
     .forEach((a) =>
-      a.classList.toggle("active", a.hash === (r ? "" : location.hash)),
+      a.classList.toggle(
+        "active",
+        a.hash === (isNote(id) ? "#notes" : r ? "" : location.hash),
+      ),
     );
-  if (r) lesson(r);
-  else if (id === "representation") representation(main);
+  if (r) lesson(r, Math.max(0, slugs[r.id].indexOf(id)));
+  else if (isNote(id)) notebook(main, id);
   else if (id === "compare") compare();
   else if (id === "papers")
     main.innerHTML =
@@ -124,7 +123,7 @@ function render() {
       papers.map(paper).join("") +
       "</div>";
   else {
-    main.innerHTML = `<div class="hero"><canvas aria-hidden="true"></canvas><div>${heading("ARCHITECTURE ATLAS", "非 Transformer 技术图谱", "探索下一代语言模型的架构、原理与关键论文。")}</div></div><div id="catalog"></div>`;
+    main.innerHTML = `<div class="hero"><canvas aria-hidden="true"></canvas><div>${heading("ARCHITECTURE ATLAS", "下一代模型架构图谱", "探索超越标准 Transformer 的计算方式、训练目标与生成方法。")}</div></div><div id="catalog"></div>`;
     wave($("canvas"));
     catalog();
   }
@@ -159,17 +158,21 @@ input.oninput = () => {
   );
   $("dialog section").innerHTML =
     result
-      .map(
-        (r) =>
-          `<a href="#${r.id}">${r.name}<span>${r.models.join(" · ")}</span></a>`,
+      .map((r) =>
+        r.models
+          .map(
+            (m, i) =>
+              `<a href="#${slugs[r.id][i]}">${m}<span>${r.name}</span></a>`,
+          )
+          .sort(
+            (a, b) =>
+              Number(b.toLowerCase().includes(">" + q)) -
+              Number(a.toLowerCase().includes(">" + q)),
+          )
+          .join(""),
       )
       .join("") +
-      (q &&
-      "矩阵的表达力够吗 表示 硬件 向量符号 vsa hdc xor matmul 研究笔记".includes(
-        q,
-      )
-        ? '<a href="#representation">矩阵的表达力够吗？<span>研究笔记</span></a>'
-        : "") +
+      searchNotes(q) +
       (q
         ? papers
             .filter((p) => p.join(" ").toLowerCase().includes(q))
@@ -180,6 +183,7 @@ input.oninput = () => {
             .join("")
         : "") || "<p>没有匹配结果，试试 Mamba 或记忆</p>";
 };
+$("#search").disabled = false;
 $("#search").onclick = () => {
   input.value = "";
   input.oninput();
@@ -200,7 +204,10 @@ document.onkeydown = (e) => {
   }
 };
 window.onhashchange = () => {
+  const keep = !!document.querySelector(
+    ".sceneTop [href='" + CSS.escape(location.hash) + "']",
+  );
   render();
-  scrollTo(0, 0);
+  if (!keep) scrollTo(0, 0);
 };
 render();

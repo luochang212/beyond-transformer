@@ -1,4 +1,10 @@
+import "./training/check-jepa.mjs";
+import "./training/check-ssd.mjs";
+import "./training/check-memory.mjs";
+import "./training/check-ttt.mjs";
+import "./training/check-denoiser.mjs";
 import { chromium } from "playwright-core";
+import { slugs } from "./lessons.js";
 import { routes } from "./data.js";
 import { trace, parameters, variants } from "./traces.js";
 import assert from "node:assert/strict";
@@ -25,7 +31,10 @@ assert.deepEqual(trace("diffusion", 2).frames.at(-1).after, [
   ..."模型学习语言",
 ]);
 assert.equal(trace("linear", 0).frames[7].values[0], 0.8 * 0.9);
-assert.equal(trace("jepa", 0).frames[7].after[0], Math.PI / 2);
+assert.notDeepEqual(
+  trace("jepa", 0).frames[3].before,
+  trace("jepa", 0).frames[3].after,
+);
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage();
@@ -35,16 +44,35 @@ try {
     errors.push(e);
     console.log(e.message);
   });
+  const shell = await browser.newPage({ javaScriptEnabled: false });
+  await shell.goto("http://localhost:5173");
+  assert.equal(
+    await shell
+      .locator("nav a")
+      .first()
+      .evaluate((a) => getComputedStyle(a).textDecorationLine),
+    "none",
+  );
+  assert.equal(await shell.locator("footer").isVisible(), false);
+  await shell.close();
   await page.goto("http://localhost:5173");
   await page.waitForSelector(".card");
   for (const width of [1360, 390]) {
     await page.setViewportSize({ width, height: 910 });
     await page.screenshot({ path: "/tmp/site" + width + ".png" });
-    for (const id of [...routes.map((r) => r.id), "compare", "papers", ""]) {
+    const models = routes.flatMap((r) =>
+      r.models.map((name, i) => [slugs[r.id][i], name]),
+    );
+    for (const [id, name] of [
+      ...models,
+      ["compare", ""],
+      ["papers", ""],
+      ["", ""],
+    ]) {
       await page.evaluate((id) => (location.hash = id), id);
       await page.waitForFunction(
-        (id) => document.title.startsWith(id),
-        routes.find((r) => r.id === id)?.name || "",
+        (name) => document.title.startsWith(name),
+        name,
       );
       await page.waitForFunction(
         (id) =>
@@ -54,7 +82,7 @@ try {
               : id === "papers"
                 ? ".papers"
                 : id
-                  ? ".lab"
+                  ? ".studio"
                   : ".hero",
           ),
         id,
@@ -64,10 +92,13 @@ try {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
-      if (routes.some((r) => r.id === id)) {
+      if (name) {
+        await page.waitForSelector(".captions span");
+        assert(!/加载/.test(await page.textContent(".sceneLegend")));
+
         await page.evaluate(() => {
-          for (const model of document.querySelectorAll("[data-model]")) {
-            model.click();
+          for (let view = 0; view < 2; view++) {
+            document.querySelector('[data-action="mode"]').click();
             for (const button of [
               ...document.querySelectorAll(".scrub button"),
             ]) {
@@ -76,20 +107,175 @@ try {
                 .querySelector('.scrub [data-frame="' + frame + '"]')
                 .click();
               if (
-                !document.querySelector(".unit.current") ||
-                document.querySelector("figure").innerHTML.includes("NaN") ||
+                !document.querySelector('[data-stage][aria-current="true"]') ||
+                /NaN|undefined/.test(
+                  document.querySelector(".studio").innerHTML,
+                ) ||
                 document.documentElement.scrollWidth > innerWidth
               )
                 throw Error(location.hash + " " + frame);
             }
           }
         });
-        await page.locator(".lab input").press("ArrowRight");
-        assert.equal(await page.locator(".katex").count(), 1);
+        assert.equal(
+          await page.locator(".reader .katex").count(),
+          id === "mamba"
+            ? 7
+            : (await page.locator(".memoryMode").count())
+              ? 4
+              : 3,
+        );
+        assert.equal(await page.locator(".probe,.lab,.katex-error").count(), 0);
+        if (id === "llm-jepa") {
+          await page.click('[data-round="0"]');
+          await page.click('[data-stage="3"]');
+          assert.match(await page.textContent(".learnValues"), /0.69663/);
+          await page.selectOption(".pairMode", "4");
+          assert.match(await page.textContent(".learnValues"), /0.65573/);
+          await page.fill(".studio input", "0");
+          assert.match(await page.textContent(".learnValues"), /0.66697/);
+          await page.click("[data-example]");
+          assert.equal(await page.inputValue(".pairMode"), "0");
+        }
+        if (id === "vl-jepa") {
+          await page.click('[data-round="2"]');
+          await page.click('[data-stage="3"]');
+          assert.match(await page.textContent(".learnValues"), /橙色　✓/);
+          await page.selectOption(".viewInput", "1");
+          assert.match(await page.textContent(".learnValues"), /横向　✓/);
+          await page.click('[data-round="3"]');
+          assert.match(await page.textContent(".learnValues"), /纵向　✓/);
+          await page.fill(".studio input", "0.65");
+          assert.match(await page.textContent(".learnValues"), /漏掉变化/);
+          await page.click("[data-example]");
+          assert.equal(await page.inputValue(".viewInput"), "0");
+        }
+        if (id === "mamba-2") {
+          await page.click('[data-round="2"]');
+          await page.click('[data-stage="2"]');
+          assert.match(
+            await page.textContent(".learnValues"),
+            /1.0415　-0.075/,
+          );
+          await page.selectOption(".chunkSize", "4");
+          assert.match(await page.textContent(".learnValues"), /0　0.9665/);
+          await page.click("[data-example]");
+          assert.equal(await page.inputValue(".chunkSize"), "2");
+        }
+        if (id.startsWith("ttt-")) {
+          await page.click("[data-example]");
+          assert.equal(await page.textContent(".transport code"), "7 / 16");
+          const details = page.locator(".learnValues");
+          const mlp = id === "ttt-mlp";
+          assert.match(
+            await details.textContent(),
+            mlp ? /1.0871 → 0.9059/ : /0.6258 → 0.4899/,
+          );
+          await page.click('[data-action="terrain"]');
+          assert.match(await page.textContent(".sceneLegend"), /损失/);
+          await page.selectOption(".rateScope", "step");
+          await page.locator(".studio input").fill("0.15");
+          if (mlp) assert.match(await details.textContent(), /1.0871 → 0.876/);
+          await page.click('[data-stage="3"]');
+          if (mlp) assert.match(await details.textContent(), /0.1744/);
+          await page.click('[data-round="0"]');
+          assert.equal(await page.textContent(".studio output"), "0.1");
+          await page.click('[data-round="1"]');
+          assert.equal(await page.textContent(".studio output"), "0.15");
+          await page.click('[data-action="restore"]');
+          assert.match(await details.textContent(), mlp ? /1.0636/ : /0.9544/);
+        }
+        if (id === "llada") {
+          await page.click('[data-round="0"]');
+          await page.click('[data-stage="1"]');
+          await page.click('[data-position="2"]');
+          assert.match(await page.textContent(".ranked"), /^学78.5%/);
+          await page.selectOption(".context", "1");
+          assert.match(await page.textContent(".ranked"), /^阅99/);
+          assert.equal(await page.textContent(".transport code"), "2 / 8");
+        }
+        if (id === "illada") {
+          await page.selectOption(".context", "1");
+          assert.equal(await page.locator("[data-round]").count(), 1);
+          assert.match(await page.textContent(".predictions"), /好啊终/);
+        }
+        if (await page.locator(".memoryMode").count()) {
+          await page.click('[data-round="2"]');
+          await page.selectOption(".lookup", "A");
+          const read = () =>
+            page.locator(".learnValues div").nth(1).textContent();
+          const before = await read();
+          assert.equal(
+            before.split("　")[0],
+            {
+              "rwkv-7": "-0.4659",
+              xlstm: "-0.3241",
+              "gated-deltanet": "-0.4738",
+              "kimi-linear": "-0.473",
+            }[id],
+          );
+          await page.selectOption('[data-second="2"]', "1");
+          assert.notEqual(await read(), before);
+          assert.equal((await read()).split("　")[0], before.split("　")[0]);
+          await page.selectOption('[data-key="2"]', "C");
+          assert.ok(parseFloat(await read()) > 0);
+          await page.selectOption(".lookup", "B");
+          assert.match(await page.textContent(".learnValues"), /最近写入 B/);
+          await page.click("[data-example]");
+          assert.equal(await page.inputValue(".memoryMode"), "manual");
+        }
+        await page.locator(".studio input").press("ArrowRight");
+        const results = await page.locator(".trial b").allTextContents();
+        assert.equal(new Set(results).size, 2, id);
+        for (const i of [1, 0]) {
+          await page.click(i ? '[data-trial="1"]' : '[data-case="0"]');
+          assert.equal(
+            await page.getAttribute('[data-case="' + i + '"]', "aria-pressed"),
+            "true",
+          );
+          const detail = await page.textContent(".detail");
+          if (id === "illada") {
+            assert.equal(
+              (await page.locator("[data-round]").count()) + " 轮",
+              results[i],
+            );
+          } else {
+            assert.ok(
+              detail.includes(results[i].replace(" ", "")),
+              id + " " + results[i] + " " + detail,
+            );
+          }
+          assert.ok(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          );
+        }
+        assert.equal(await page.locator(".bridge").count(), 1);
       }
     }
   }
-  await page.click('nav a[href="#representation"]');
+  await page.click('nav a[href="#notes"]');
+  await page.waitForSelector(".noteList");
+  assert.ok((await page.locator(".noteList a").count()) >= 2);
+  await page.click('.noteList a[href="#ssd-chunks"]');
+  await page.waitForSelector(".boundary");
+  await page.reload();
+  await page.waitForSelector(".boundary");
+  assert.equal(await page.locator(".boundary .lost").count(), 0);
+  await page.uncheck(".boundary input");
+  assert.equal(await page.locator(".boundary .lost").count(), 2);
+  await page.selectOption(".boundary select", "4");
+  assert.equal(await page.locator(".boundary .lost").count(), 0);
+  await page.click("#search");
+  await page.fill("dialog input", "切开序列");
+  assert.equal(
+    await page.locator("dialog a").first().getAttribute("href"),
+    "#ssd-chunks",
+  );
+  await page.keyboard.press("Escape");
+  await page.click(".fieldnote .next");
+
   await page.waitForSelector(".bitlab");
   for (const width of [1360, 1024, 960, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 940 });
@@ -125,15 +311,81 @@ try {
   await page.click("#search");
   await page.fill("dialog input", "Mamba");
   await page.locator("dialog a").first().click();
-  await page.waitForSelector(".lab");
+  await page.waitForSelector(".mambaText");
   await page.selectOption(".transport select", { label: "2×" });
   await page.click('[data-action="play"]');
-  await page.waitForSelector(".unit:nth-child(2).current");
+  await page.waitForSelector('[data-stage="1"][aria-current="true"]');
   await page.click('[data-action="play"]');
   await page.click('[data-action="back"]');
   assert.equal(await page.textContent(".transport code"), "1 / 16");
   await page.locator(".studio input").press("ArrowRight");
   assert.equal(await page.textContent(".studio output"), "1.05");
+  await page.click('[data-action="restore"]');
+  await page.click('[data-stage="2"]');
+  await page.click('[data-round="1"]');
+  assert.equal(await page.textContent(".transport code"), "7 / 16");
+  const result = page.locator(".detail div").first();
+  const original = await result.textContent();
+  await page.selectOption('[data-x="1"]', "-1");
+  assert.notEqual(await result.textContent(), original);
+  assert.equal(await page.textContent(".transport code"), "7 / 16");
+  await page.click('[data-action="restore"]');
+  assert.equal(await result.textContent(), original);
+  await page.setViewportSize({ width: 1360, height: 960 });
+  const canvas = page.locator(".space canvas");
+  await canvas.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = await canvas.boundingBox();
+  const projected = await page
+    .locator(".captions span")
+    .filter({ hasText: /^T2$/ })
+    .boundingBox();
+  const position = {
+    x: projected.x + projected.width / 2 - x,
+    y: projected.y + projected.height / 2 - y + height * 0.065,
+  };
+  await canvas.hover({ position });
+  await page.waitForSelector(".valueTip:not([hidden])");
+  await canvas.click({ position });
+  assert.equal(await page.textContent(".transport code"), "5 / 16");
+  const snapshot = () =>
+    page.locator(".captions span").first().getAttribute("style");
+  const before = await snapshot();
+  await page.mouse.down();
+  await page.mouse.move(x + width * 0.8, y + height * 0.6, { steps: 6 });
+  await page.mouse.up();
+  assert.notEqual(await snapshot(), before);
+  await page.click('[data-action="home"]');
+  assert.equal(await snapshot(), before);
+  await page.click("[data-example]");
+  assert.equal(await page.textContent(".transport code"), "19 / 20");
+  assert.equal(await result.textContent(), "0.0036073");
+  await page.selectOption(".componentPick select", "15");
+  assert.equal(await result.textContent(), "0.0000270");
+  await page.click('[data-action="mode"]');
+  assert.match(await page.textContent(".overview"), /0.000027/);
+  await page.click('[data-phase="3"]');
+  assert.match(await page.textContent(".detail"), /分量 15 的贡献/);
+  await page.click('[data-action="mode"]');
+  assert.match(await page.textContent(".scope"), /分量 15/);
+
+  await page.click('[data-action="replay"]');
+  assert.equal(await page.textContent(".transport code"), "1 / 16");
+  const fallbackPage = await browser.newPage({
+    viewport: { width: 320, height: 850 },
+  });
+  fallbackPage.on("pageerror", (e) => errors.push(e));
+  await fallbackPage.route("**/spatial.js*", (route) => route.abort());
+  await fallbackPage.goto("http://localhost:5173/#mamba");
+  await fallbackPage.waitForSelector(".overview svg");
+  await fallbackPage.click("[data-example]");
+  assert.match(await fallbackPage.textContent(".overview"), /France/);
+  assert.match(await fallbackPage.textContent(".detail"), /0.0036073/);
+  await fallbackPage.selectOption(".componentPick select", "15");
+  assert.match(await fallbackPage.textContent(".scope"), /分量 15/);
+  assert.doesNotMatch(await fallbackPage.textContent(".detail"), /0.0036073/);
+  await fallbackPage.click('[data-case="0"]');
+  assert.match(await fallbackPage.textContent(".detail"), /0.603/);
+  await fallbackPage.close();
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

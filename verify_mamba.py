@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 import torch
 from mamba import inspect, forward, replay, net, tokenizer
 
@@ -37,6 +39,21 @@ def verify():
         except ValueError:
             continue
         raise AssertionError(bad)
+    example = inspect("The capital of France is", 11, 0, 0)
+    snapshot = json.loads(Path("mamba-example.json").read_text())
+    assert len(snapshot) == len(example["tokens"])
+    for t, row in enumerate(snapshot):
+        assert row["token"] == example["tokens"][t]["span"]
+        for key, value in row.items():
+            if key != "token":
+                close(value, example[key][t])
+    observed = [example["states"][-2][0], example["decay"][-1][0],
+                example["write"][-1][0], example["states"][-1][0],
+                example["decay"][-1][13]]
+    print("Lesson example", observed)
+    torch.testing.assert_close(torch.tensor(observed), torch.tensor(
+        [0.0039328, 0.9940636, -0.0003021, 0.0036073, 0.0589126]
+    ), atol=5e-8, rtol=0)
     print("24 layers, max absolute output error", max(errors))
 
 

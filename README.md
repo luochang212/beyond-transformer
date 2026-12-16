@@ -2,37 +2,88 @@
 
 中文架构教程，首期包含状态空间模型、现代循环网络、线性注意力、测试时训练、扩散语言模型与 JEPA。JEPA 属于训练目标，扩散属于生成范式，两者都可以沿用 Transformer 主干。
 
+[GitHub 仓库](https://github.com/luochang212/beyond-transformer)
+
+## 研究笔记
+
+[研究笔记目录](http://localhost:5173/#notes) 收录独立文章和交互实验。新增笔记时，在 `notes.js` 的列表登记稳定的路由、标题、主题、摘要、关键词和渲染函数。目录、搜索和下一篇链接会自动更新。
+
+- [矩阵的表达力够吗？](http://localhost:5173/#representation) 可调节维数和记录数量，检验向量符号记忆的检索效果。
+- [切开序列，记忆会断吗？](http://localhost:5173/#ssd-chunks) 和 [Mamba-2](http://localhost:5173/#mamba-2) 共用单头 SSD 计算。用 `node training/check-ssd.mjs` 对照递推、完整矩阵与分块结果，覆盖非整块的序列结尾。
+
 ## 本地运行
 
-使用 Node.js 22.12+ 和 npm。Mamba 真实激活实验还需要 uv 与 Python 3.12。当前安装脚本针对 macOS 和 Linux。
+使用 Node.js 22.12+ 和 npm。
 
 ```sh
 npm ci
-npm run setup:mamba
 npm run dev
 ```
 
-打开 [Mamba 实验室](http://localhost:5173/#ssm)，输入短文本，点击「运行推理」。模型权重约 517 MB，安装时按固定版本下载到 `.model/` 并校验 SHA-256。Python 环境在 `.venv/`。没有安装模型时，各条路线的简化计算演示仍可独立使用。
-
-`npm run build && npm run preview` 可在本机预览生产构建。仅托管 dist 目录无法提供 Python 推理。推理接口只接受本机连接，页面从同源 Vite 服务访问它。输入不会传给外部 API。进程缓存最近一次前向计算以及最近一次层重放，停止服务即释放。
-
-## 按步骤核算
-
-1. 在层输出热图选择同一 Token 的不同层，比较残差输出 RMS。横轴是 Token，纵轴是第 1 到 24 层。层内索引从 0 开始。
-2. 展开内部通道概览，选择一个通道。每个通道有 16 个状态分量。切换相邻位置，比较状态更新中的保留项与写入项。
-3. 选择一个分量，依次检查离散化、状态更新、读出与门控。门控后的输出经过跨通道投影，残差维度 d 和内部通道 c 并非一一对应。
-4. 对照页面显示的实际 Python 源码。每次重放均使用模型真实的层输入，逐元素检查整层输出，绝对和相对容差均为 1e-5。展示数值经过舍入。
-
-预训练模型为 [state-spaces/mamba-130m-hf](https://huggingface.co/state-spaces/mamba-130m-hf/tree/1e76775f628fbf1350fbe4dbb3d971ba64af25a1)。真实实验对应 Mamba 第一代。对照 [Transformers 4.49.0 的 CPU 实现](https://github.com/huggingface/transformers/blob/v4.49.0/src/transformers/models/mamba/modeling_mamba.py#L237-L316)。
+打开 [状态空间模型](http://localhost:5173/#ssm)。在三维图中选择一列，按「选择步长 → 衰减旧状态 → 写入输入 → 投影读出」阅读下方公式。三维图默认使用简化计算。点击「回放实测」可载入一次本地推理保存的 France → is 算例，在同一画布选择状态分量。其他模型演示可复算的小规模算法，未加载预训练权重。网页可直接静态部署，无需 Python 或模型权重。
 
 ## 验证
 
-先启动开发服务，浏览器测试使用本机 Chrome。
+启动开发服务后，使用本机 Chrome 运行浏览器测试。
 
 ```sh
 npm test
-npm run test:mamba
 npm run build
 ```
 
-第一组验证各条路线和基础交互。第二组比较 24 层残差输出和抽样层的最终 SSM 缓存，验证长度边界，并实际在网页中切换层、通道、分量与公式。
+### 可选的 Mamba 数值核验
+
+需要 uv 和 Python 3.12，安装脚本适用于 macOS 和 Linux。权重约 517 MB，下载到 `.model/` 并校验 SHA-256。
+
+```sh
+npm run setup:mamba
+npm run test:mamba
+```
+
+验证脚本检查 24 层残差输出、抽样层的最终状态缓存、输入长度边界和正文算例。算例使用 [Mamba-130M](https://huggingface.co/state-spaces/mamba-130m-hf/tree/1e76775f628fbf1350fbe4dbb3d971ba64af25a1) 第 12 层（索引 11）、内部通道 0。可对照 [Transformers 4.49.0 的 CPU 实现](https://github.com/huggingface/transformers/blob/v4.49.0/src/transformers/models/mamba/modeling_mamba.py#L237-L316)。
+
+### 复现扩散页的小型去噪网络
+
+[LLaDA](http://localhost:5173/#llada) 和 [iLLaDA](http://localhost:5173/#illada) 使用分别训练的两个教学网络。每个网络有一个 12 维双向注意力头、24 维 tanh 隐藏层和字符分类器。固定长度示例遍历整句所有非空遮盖组合。分块示例只遮盖当前块，完整保留上一块。训练只在遮盖位置计算交叉熵，未复现原论文的全部加权和采样策略。
+
+浏览器直接读取 `denoiser.json`，在每轮提交后重新执行前向计算。蓝线粗细反映所选空位对其他位置的注意力，注意力条形图还包括当前位置。候选球的高度表示该字的预测概率。
+
+使用装有 PyTorch 的 Python 环境即可重新训练，不依赖 Mamba 权重。以下第一条命令会重写两个 JSON 文件。
+
+```sh
+.venv/bin/python training/denoise.py
+node training/check-denoiser.mjs
+```
+
+检查脚本比较八种上下文的完整概率分布和注意力矩阵，并检查十种起始序列、三档提交数量下的逐轮保留与排序。模型只用于解释局部计算，训练样本内的高置信度不代表实际语言能力。
+
+### 复现 TTT 的内层更新
+
+[TTT-Linear](http://localhost:5173/#ttt-linear) 和 [TTT-MLP](http://localhost:5173/#ttt-mlp) 在一个数字复述任务上单独训练。输入为四个取值在 −1 至 1 之间的数字，期望输出依次为 0 和前三个输入。单头学习器采用 [TTT 论文](https://arxiv.org/abs/2407.04620) 的投影视图、残差、层归一化及 4 倍扩展的 GELU 隐藏层，采用单样本更新。可对照[作者实现](https://github.com/test-time-training/ttt-lm-pytorch/blob/main/ttt.py)。演示省略主干网络、多头、位置旋转和动态步长。
+
+- 外层从复述误差反传，训练初始权重、归一化参数、投影与读出层。训练共 900 步，每步 64 条随机序列，使用固定随机种子。
+- 内层从当前输入产生键、重建目标与查询。浏览器逐项计算梯度，只更新学习器的矩阵和偏置。每次编辑输入都会从初始状态重算。
+- “只改当前步”只改所选位置的学习率，后续位置继承更新后的参数。损失曲面固定本轮起点与梯度方向，采样两组参数分别走不同步长时的重建损失。每次绘图独立缩放高度，请用数值比较不同位置。
+
+第一条命令需要 PyTorch，运行后会覆盖 `ttt-weights.json` 和 `training/ttt-reference.json`。第二条命令只需 Node.js。
+
+```sh
+.venv/bin/python training/ttt.py
+node training/check-ttt.mjs
+```
+
+逐元素对比 PyTorch 自动微分与浏览器的投影、梯度、更新结果和读出。另用中心差分检查沿负梯度的方向导数，并验证固定起点时降低重建损失不一定能改善复述。
+
+### 键值覆盖实验
+
+RWKV-7、xLSTM（mLSTM）、Gated DeltaNet 和 Kimi Linear（KDA）各自训练一个 2 × 4 单头记忆单元。在 A、B、C 三个键上随机写入二维值，每一步都监督三个键最近一次写入的值，未写入的目标为零。模型学习键、查询和门参数。这里仅实现记忆更新与查询，没有加载完整语言模型。手算模式使用独立的单行参数。
+
+运行 `.venv/bin/python training/memory.py` 重新训练并生成权重及 PyTorch 参考数据。运行 `node training/check-memory.mjs` 核对浏览器实现的状态与读数。
+
+### 两个 JEPA 实验
+
+[LLM-JEPA](http://localhost:5173/#llm-jepa) 将四个函数词的下一词交叉熵与代码向量的余弦距离联合优化。描述与目标用查表编码，浏览器对一个共享的 3 × 3 矩阵做四次 SGD 更新。可以固定语言目标，只打乱辅助目标。
+
+[VL-JEPA](http://localhost:5173/#vl-jepa) 将 6 × 6 双通道条纹图和问题编码输入 16 单元的隐藏层，预测三维单位向量。四个答案共用前一个实验的四个向量原型和读出矩阵，按索引映射到颜色和方向。用相邻两帧的方差决定是否执行读出。训练集覆盖全部 40 种位置、方向、颜色和问题组合，实验用于验证计算与选择性解码，不能作为泛化评测。
+
+两个实验均未加载论文模型。运行 `.venv/bin/python training/jepa.py` 可重建权重与 PyTorch 参考值。运行 `node training/check-jepa.mjs` 比较像素预测、语言损失、辅助距离和每次更新后的矩阵，并检查阈值边界。
