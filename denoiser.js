@@ -24,7 +24,8 @@ export function denoise(state, block) {
   const keys = vectors.map((row) => row.slice(width, 2 * width));
   return vectors.map((v, i) => {
     const q = v.slice(0, width);
-    const attention = softmax(keys.map((k) => dot(q, k) / Math.sqrt(width)));
+    const scores = keys.map((k) => dot(q, k) / Math.sqrt(width));
+    const attention = softmax(scores);
     const context = q.map((_, j) =>
       attention.reduce((s, a, k) => s + a * vectors[k][2 * width + j], 0),
     );
@@ -37,7 +38,19 @@ export function denoise(state, block) {
     const choices = probability
       .map((p, j) => ({ p, word: w.vocab[j + 1] }))
       .sort((a, b) => b.p - a.p);
-    return { attention, probability, choices };
+    return {
+      attention,
+      probability,
+      choices,
+      scores,
+      features: features[i],
+      q,
+      k: keys[i],
+      v: v.slice(2 * width),
+      context,
+      hidden,
+      vocab: w.vocab,
+    };
   });
 }
 

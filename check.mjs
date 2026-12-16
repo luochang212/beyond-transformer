@@ -126,6 +126,28 @@ try {
               : 3,
         );
         assert.equal(await page.locator(".probe,.lab,.katex-error").count(), 0);
+        await page.click('[data-action="math"]');
+        await page.waitForSelector(".walk");
+        const formulas = await page.locator(".walk option").count();
+        assert.ok(formulas >= 3);
+        for (let op = 0; op < formulas; op++) {
+          await page.selectOption(".walk select", String(op));
+          const legend = await page.textContent(".sceneLegend");
+          await page.click('[data-walk="next"]');
+          assert.notEqual(await page.textContent(".sceneLegend"), legend);
+          await page.click('[data-walk="prev"]');
+          assert.equal(await page.textContent(".sceneLegend"), legend);
+        }
+        if (id === "ttt-mlp") {
+          const legend = await page.textContent(".sceneLegend");
+          await page.click('[data-walk="run"]');
+          await page.waitForFunction(
+            (s) => document.querySelector(".sceneLegend").textContent !== s,
+            legend,
+          );
+          await page.click('[data-walk="run"]');
+        }
+        await page.click('[data-action="math"]');
         if (id === "llm-jepa") {
           await page.click('[data-round="0"]');
           await page.click('[data-stage="3"]');
@@ -184,6 +206,29 @@ try {
           assert.equal(await page.textContent(".studio output"), "0.15");
           await page.click('[data-action="restore"]');
           assert.match(await details.textContent(), mlp ? /1.0636/ : /0.9544/);
+        }
+        if (id === "llada" || id === "illada") {
+          await page.click('[data-round="0"]');
+          await page.click('[data-stage="0"]');
+          await page.click('[data-action="tensors"]');
+          await page.click('[data-position="2"]');
+          assert.match(await page.textContent(".captions"), /位置 3 →/);
+          assert.match(await page.textContent(".captions"), /注意力/);
+          await page.click('[data-action="plus"]');
+          await page.click('[data-action="pan"]');
+          await page.locator(".orbit canvas").scrollIntoViewIfNeeded();
+          const box = await page.locator(".orbit canvas").boundingBox();
+          const style = () =>
+            page.locator(".captions span").first().getAttribute("style");
+          const old = await style();
+          await page.mouse.move(box.x + 90, box.y + 100);
+          await page.mouse.down();
+          await page.mouse.move(box.x + 120, box.y + 105, { steps: 3 });
+          await page.mouse.up();
+          assert.notEqual(await style(), old);
+          await page.click('[data-action="home"]');
+          await page.click('[data-action="pan"]');
+          await page.click('[data-action="tensors"]');
         }
         if (id === "llada") {
           await page.click('[data-round="0"]');
@@ -251,6 +296,48 @@ try {
             ),
           );
         }
+        await page.click('[data-action="network"]');
+        await page.waitForSelector(".netInfo");
+        assert.match(
+          await page.textContent(".sceneLegend"),
+          id === "mamba" ? /24 层实测/ : /教学网络/,
+        );
+        await page.click('[data-action="play"]');
+        await page.waitForFunction(
+          () =>
+            parseFloat(
+              document.querySelector(".netProgress").style.transform.slice(7),
+            ) > 0,
+        );
+        await page.click('[data-action="play"]');
+        const paused = await page.getAttribute(".netProgress", "style");
+        await page.evaluate(
+          () =>
+            new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            ),
+        );
+        assert.equal(await page.getAttribute(".netProgress", "style"), paused);
+        await page.evaluate(() => {
+          for (const b of document.querySelectorAll("[data-frame]")) {
+            b.click();
+            const label = document.querySelector(".netInfo").textContent;
+            if (
+              !label ||
+              /NaN|undefined/.test(label) ||
+              document.documentElement.scrollWidth > innerWidth
+            )
+              throw Error(location.hash + " " + label);
+          }
+        });
+        if (id === "mamba") {
+          assert.match(await page.textContent(".netInfo"), /Paris/);
+          await page.locator(".layerBars button").nth(11).click();
+          assert.match(await page.textContent(".netInfo"), /第 12 层/);
+          assert.equal(await page.locator(".topWord").count(), 3);
+        }
+        await page.click('[data-action="network"]');
+        assert.equal(await page.locator(".netInfo").count(), 0);
         assert.equal(await page.locator(".bridge").count(), 1);
       }
     }

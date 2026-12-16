@@ -704,3 +704,187 @@
     min-height: 36px;
   }
 }
+@media (max-width: 560px) {
+  .camera span {
+    display: none;
+  }
+  .camera {
+    justify-content: flex-end;
+  }
+}
+.studio [data-action="tensors"] {
+  color: #65e4fc;
+  margin-right: auto;
+}
+.walk {
+  position: absolute;
+  bottom: 48px;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+}
+.walk button,
+.studio [data-action="math"] {
+  border: 1px solid #30445b;
+  color: #68e7dc;
+}
+.mathMode .stageRail {
+  display: none;
+}
+.mathMode .sceneLegend {
+  font: 13px/1.45 monospace;
+  color: #ffe2aa;
+}
+@media (max-width: 620px) {
+  .mathMode .orbit {
+    inset: 54px 0 88px;
+  }
+  .mathMode .sceneLegend {
+    font-size: 11px;
+    padding: 0 6px;
+  }
+  .studio .camera button {
+    padding: 4px;
+    font-size: 11px;
+  }
+  .mathMode .captions span {
+    font-size: 9px;
+  }
+}
+.walk select {
+  max-width: 132px;
+}
+@media (max-width: 600px) {
+  .walk select {
+    width: 83px;
+    font-size: 10px;
+  }
+  .walk {
+    gap: 2px;
+  }
+  .walk button {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .camera span {
+    display: none;
+  }
+}
+.netProgress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, #5ddcff, #ba9aff, #ffb65e, #55ffc1);
+  transform-origin: left;
+  pointer-events: none;
+}
+.sceneTop [data-action="network"] {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  color: #71e6da;
+}
+.sceneTop [data-action="network"][aria-pressed="true"] {
+  background: #163d43;
+  border-color: #4eb8ae;
+}
+.sceneTop [data-action="mode"] {
+  margin-left: 0;
+}
+@media (max-width: 560px) {
+  .studio .sceneTop button {
+    font-size: 11px;
+    padding: 5px 4px;
+  }
+  .sceneTop {
+    row-gap: 6px;
+  }
+}
+.netInfo {
+  display: grid;
+  gap: 5px;
+  padding: 9px 12px;
+  border-left: 2px solid var(--tone);
+  background: #162235;
+  margin: 10px 0;
+  color: #d5e0ef;
+}
+.netInfo small {
+  color: var(--tone);
+}
+.netInfo code {
+  font-size: 11px;
+  min-height: 34px;
+  overflow-wrap: anywhere;
+}
+.studio .netFollow {
+  position: absolute;
+  right: 10px;
+  top: 6px;
+  font-size: 11px;
+}
+.networkMode .sceneLegend {
+  padding: 0 52px;
+}
+@media (max-width: 560px) {
+  .networkMode .sceneLegend {
+    font-size: 10px;
+    padding: 0 46px 0 4px;
+  }
+  .networkMode .orbit {
+    top: 45px;
+  }
+  .studio .netFollow {
+    right: 4px;
+  }
+}
+.layerSummary {
+  padding: 5px 0 18px;
+  display: grid;
+  gap: 7px;
+  color: #afc0d4;
+}
+.layerBars {
+  display: flex;
+  gap: 2px;
+  height: 74px;
+}
+.studio .layerBars button {
+  flex: 1;
+  align-items: end;
+  padding: 0;
+  display: flex;
+  border-radius: 0;
+}
+.layerBars button:after {
+  content: "";
+  width: 100%;
+  height: var(--level);
+  background: #74c9e3;
+  border-radius: 2px;
+}
+.layerBars button:is(:hover, [aria-pressed="true"]):after {
+  background: #ffc374;
+}
+.layerTicks,
+.topWord {
+  display: flex;
+  justify-content: space-between;
+  font: 12px monospace;
+  align-items: center;
+}
+.layerTicks {
+  font-size: 10px;
+  margin-bottom: 8px;
+}
+.topWord meter {
+  width: 50%;
+  accent-color: #67efb8;
+}
+.topWord b {
+  width: 23%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

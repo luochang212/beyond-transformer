@@ -40,6 +40,7 @@ export function mount(el, id, alt, cases) {
     mask = id === "diffusion";
   let trained = !!kind,
     settings = defaults(),
+    tensors = false,
     terrain = false,
     seed = id === "ssm" && alt ? 2 : 0,
     focus = 0,
@@ -55,6 +56,8 @@ export function mount(el, id, alt, cases) {
           : id === "ssm" && alt
             ? 10
             : 0,
+    fraction = 0,
+    netClock = null,
     timer = null,
     p = start,
     mechanismMode = false,
@@ -67,12 +70,12 @@ export function mount(el, id, alt, cases) {
       : trace(id, ttt ? rates : p, alt, xs, seed);
   }
   const get = (s) => el.querySelector(s);
-  el.innerHTML = `<div class="sceneTop"><b>计算空间</b><div>${variants[id].map((v, i) => `<a data-model="${i}" href="#${slugs[id][i]}" aria-current="${+alt === i}">${v}</a>`).join("")}</div><button data-action="mode"></button>${control("expand", Maximize, "切换全屏")}</div>
+  el.innerHTML = `<div class="sceneTop"><b>计算空间</b><div>${variants[id].map((v, i) => `<a data-model="${i}" href="#${slugs[id][i]}" aria-current="${+alt === i}">${v}</a>`).join("")}</div><button data-action="network" aria-pressed="false">全网</button><button data-action="mode"></button>${control("expand", Maximize, "切换全屏")}</div>
  <div class="viewport"><div class="mechanism"><div class="overview"></div><div class="stages"></div></div><div class="space">
  <div class="sceneLegend">正在加载三维场景…</div><div class="orbit"><canvas aria-label="三维计算图，拖动旋转，点选计算节点"></canvas><div class="captions"></div><div class="valueTip" hidden></div></div><div class="stageRail">
  ${palette.map((c, j) => `<button data-stage="${j}" style="--tone:${c}"></button>`).join("")}
  </div>
- <div class="camera"><span>拖动旋转 · 点选查看数值</span>${control("minus", Minus, "缩小")}${control("home", Focus, "复位视角")}${control("plus", Plus, "放大")}</div></div>
+ <div class="camera"><span>拖动旋转 · 点击查看</span>${mask ? '<button data-action="tensors">矩阵展开</button>' : ""}<button data-action="math">逐项计算</button><button data-action="pan" aria-pressed="false">平移</button>${control("minus", Minus, "缩小")}${control("home", Focus, "复位视角")}${control("plus", Plus, "放大")}</div></div>
  <div class="inspect"><section class="caseSwitch" aria-label="对照实验">${cases.map(({ label }, i) => `<button data-case="${i}" aria-pressed="false">${i ? "B" : "A"} · ${label}</button>`).join("")}</section><div class="roundPick"></div><div class="detail" aria-live="polite"></div>
  <div class="tune">${id === "ssm" && !alt ? '<button data-action="replay">回放实测 · France → is</button>' : ""}<section class="params">${id === "jepa" ? controls(alt) : ""}${id === "ssm" && alt ? '<label>每块长度<select class="chunkSize"><option>1</option><option selected>2</option><option>4</option></select></label>' : ""}${kind ? matrixControls(settings) : ""}${ttt ? '<label>调节范围<select class="rateScope"><option value="all">全部位置</option><option value="step">只改当前步</option></select></label>' : ""}${mask ? `<label>初始序列<select class="context">${contexts[Number(alt)].map((c, i) => `<option value="${i}">${c}</option>`).join("")}</select></label>` : ""}<label class="parameter">${param}<input type="range" min="${mask ? 1 : 0}" step="${mask ? 1 : ttt ? 0.01 : 0.05}" max="${max}" value="${p}"><output></output></label>
  ${
@@ -104,6 +107,7 @@ export function mount(el, id, alt, cases) {
     disposed = false;
   function fallback() {
     unavailable = true;
+    get("[data-action=network]").hidden = true;
     get("[data-action=mode]").hidden = true;
     get(".space").hidden = true;
     mechanismMode = true;
@@ -128,9 +132,15 @@ export function mount(el, id, alt, cases) {
       (unavailable ? "当前浏览器无法加载 3D，已切换到原理图。" : "") +
       (measured || trained ? "" : "简化计算 · ") +
       scope;
+    const full = tensors === "network" && !mechanismMode;
+    el.classList.toggle("networkMode", full);
+    get(".detail").hidden = full && measured;
     get(".params").hidden = measured;
+    if (full && measured)
+      get(".scope").textContent =
+        "Mamba-130M · 24 层残差流实测。每格汇总连续 48 个通道的均方根，纵深对应 5 个词元。点击全网返回第 12 层分量。";
     if (get(".componentPick")) {
-      get(".componentPick").hidden = !measured;
+      get(".componentPick").hidden = !measured || full;
       get(".componentPick select").value = component;
     }
     if (kind) {
@@ -161,7 +171,18 @@ export function mount(el, id, alt, cases) {
       );
     }
     get("output").textContent = p;
+    get("[data-action=network]").setAttribute(
+      "aria-pressed",
+      tensors === "network" && !mechanismMode,
+    );
     get(".space").hidden = mechanismMode;
+    get(".space").classList.toggle("mathMode", tensors === "math");
+    get("[data-action=math]").textContent =
+      tensors === "math" ? "返回场景" : mask ? "逐项计算" : "矩阵展开";
+    if (mask)
+      get("[data-action=tensors]").textContent =
+        tensors === true ? "生成过程" : "矩阵展开";
+    if (mechanismMode) scene?.stopWalk();
     get(".mechanism").hidden = !mechanismMode;
     get("[data-action=mode]").textContent = mechanismMode
       ? "查看 3D"
@@ -184,7 +205,11 @@ export function mount(el, id, alt, cases) {
         .join("");
     }
     el.querySelectorAll("[data-stage]").forEach((b, i) => {
-      b.innerHTML = `<small>0${i + 1}</small>${frames[i].name}`;
+      const stage =
+        full && measured
+          ? ["嵌入至 L11", "L12", "L13 至 L24", "词表概率"][i]
+          : frames[i].name;
+      b.innerHTML = `<small>0${i + 1}</small>${stage}`;
       b.setAttribute("aria-current", i === step);
     });
     if (get(".scrub").childElementCount !== frames.length) {
@@ -221,13 +246,24 @@ export function mount(el, id, alt, cases) {
       ? glyph(Pause) + "暂停"
       : glyph(Play) + (index === frames.length - 1 ? "重播" : "播放");
     if (!mechanismMode)
-      scene?.update(frames, index, !!timer, p, focus, terrain);
+      scene?.update(
+        frames,
+        index,
+        !!timer,
+        p,
+        focus,
+        terrain,
+        tensors,
+        fraction,
+      );
   }
   function stop() {
+    cancelAnimationFrame(netClock);
+    netClock = null;
     clearInterval(timer);
     timer = null;
   }
-  function seek(i, j) {
+  function seek(i, j, offset = 0) {
     if ((ttt || mask || trained) && j !== undefined) focus = j;
     if (measured && j !== undefined) {
       component = j;
@@ -235,10 +271,40 @@ export function mount(el, id, alt, cases) {
     }
     stop();
     index = i;
+    fraction = offset;
     draw();
   }
   function play() {
-    if (index === run.frames.length - 1) index = 0;
+    if (index === run.frames.length - 1 && (!fraction || fraction >= 1)) {
+      index = 0;
+      fraction = 0;
+    }
+    if (tensors === "network" && !mechanismMode) {
+      let last = performance.now();
+      timer = -1;
+      const tick = (now) => {
+        const elapsed = Math.min(100, now - last);
+        last = now;
+        fraction +=
+          (elapsed * parseFloat(get(".transport select").value)) / 2400;
+        if (fraction >= 1) {
+          if (index === run.frames.length - 1) {
+            fraction = 1;
+            stop();
+            draw();
+            return;
+          }
+          fraction -= 1;
+          index++;
+          draw();
+        }
+        scene?.progress(fraction);
+        netClock = requestAnimationFrame(tick);
+      };
+      draw();
+      netClock = requestAnimationFrame(tick);
+      return;
+    }
     timer = setInterval(
       () => {
         index++;
@@ -253,6 +319,7 @@ export function mount(el, id, alt, cases) {
     const trial = cases[which];
     const mode = trial ? !trial.manual : trained;
     if (trial) {
+      if (tensors === "network") tensors = false;
       measured = false;
       mechanismMode = unavailable;
       index = trial.frame;
@@ -309,6 +376,48 @@ export function mount(el, id, alt, cases) {
     if (!button) return;
     const { action, stage, round, phase, frame } = button.dataset;
     if (button.dataset.case !== undefined) return reset(+button.dataset.case);
+    if (action === "pan") {
+      const enabled = button.getAttribute("aria-pressed") !== "true";
+      button.setAttribute("aria-pressed", enabled ? "true" : "false");
+      scene?.pan(enabled);
+      get(".camera span").textContent = enabled
+        ? "拖动平移"
+        : "拖动旋转 · 点击查看";
+      return;
+    }
+    if (action === "network") {
+      stop();
+      fraction = 0;
+      const entering = tensors !== "network" || mechanismMode;
+      tensors = entering ? "network" : false;
+      mechanismMode = false;
+      if (entering && id === "ssm" && !alt && !measured) {
+        measured = true;
+        component = 0;
+        run = replay();
+        index = 0;
+        clearCases();
+      }
+      if (entering && kind && !trained) {
+        trained = true;
+        get(".memoryMode").value = "trained";
+        run = compute();
+        clearCases();
+      }
+      if (entering) index = 0;
+      return draw();
+    }
+    if (action === "math") {
+      stop();
+      tensors = tensors === "math" ? false : "math";
+      return draw();
+    }
+    if (action === "tensors") {
+      stop();
+      tensors = tensors !== true;
+      button.textContent = tensors ? "生成过程" : "矩阵展开";
+      return draw();
+    }
     if (action === "expand")
       return document.fullscreenElement
         ? document.exitFullscreen()
@@ -317,19 +426,31 @@ export function mount(el, id, alt, cases) {
       return scene?.camera(
         action === "home" ? 0 : action === "plus" ? 0.15 : -0.15,
       );
-    if (action === "play") return timer ? seek(index) : play();
+    if (action === "play") {
+      scene?.stopWalk();
+      if (timer) {
+        stop();
+        return draw();
+      }
+      return play();
+    }
     if (action === "terrain" && !unavailable) {
+      tensors = false;
+      stop();
       terrain = mechanismMode || !terrain;
       mechanismMode = false;
       return seek(index);
     }
     if (action === "mode") {
+      if (tensors === "network") tensors = false;
+      stop();
       mechanismMode = !mechanismMode;
       draw();
       return;
     }
     if (phase !== undefined) return seek(index - (index % 4) + Number(phase));
     if (action === "replay") {
+      if (tensors === "network") tensors = false;
       clearCases();
       measured = !measured;
       component = 0;
@@ -359,6 +480,7 @@ export function mount(el, id, alt, cases) {
   if (kind) {
     get(".memoryMode").onchange = ({ target }) => {
       trained = target.value === "trained";
+      if (!trained && tensors === "network") tensors = false;
       focus = 0;
       recalc();
     };
@@ -428,6 +550,7 @@ export function mount(el, id, alt, cases) {
   if (jump)
     jump.onclick = () => {
       if (id === "ssm" && !alt) {
+        tensors = false;
         mechanismMode = unavailable;
         if (!measured) get("[data-action=replay]").click();
         seek(18, 0);

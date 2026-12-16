@@ -8,13 +8,16 @@ const descriptions = ["求长度", "求和", "求最大值", "求最小值"];
 const answers = ["蓝色", "橙色", "横向", "纵向"];
 const format = (x) => String(+x.toFixed(5));
 const vec = (x) => x.map(format).join("　");
-export function image(c, v, o, q) {
+export function visualFeatures(c, v, o, q) {
   const pixels = Array.from({ length: 72 }, (_, i) => {
     const coord = v ? i % 6 : Math.floor((i % 36) / 6);
     return Number(Math.floor(i / 36) === c && coord >= o && coord < o + 2);
   });
   const hidden = linear(w.visual, [...pixels, 1 - q, q]).map(Math.tanh);
-  return unit(linear(w.predict, hidden));
+  return { pixels, hidden };
+}
+export function image(c, v, o, q) {
+  return unit(linear(w.predict, visualFeatures(c, v, o, q).hidden));
 }
 function evaluate(matrix, input, goal, id, scale) {
   const z = mat(matrix, input),

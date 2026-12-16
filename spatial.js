@@ -1,3 +1,6 @@
+import { networkScene } from "./network";
+import { walk } from "./matrix-walk";
+import { attentionScene } from "./tensor-scene";
 import { parameterName } from "./ttt.js";
 import * as T from "three";
 import { build } from "./model-scenes";
@@ -48,6 +51,10 @@ export function spatial(canvas, seek, id, alt, fallback) {
       : id === "rnn" && !alt
         ? [0.71, 0.26]
         : angles[id];
+  let panX = 0,
+    panY = 0,
+    panMode = false,
+    tensors = false;
   let [yaw, pitch] = init,
     zoom = 1,
     drag,
@@ -61,12 +68,44 @@ export function spatial(canvas, seek, id, alt, fallback) {
     w = 0,
     h = 0,
     hover;
+  let tour, flight, network;
+  function manual() {
+    cancelAnimationFrame(flight);
+    network?.manual();
+    tour?.manual();
+  }
+  function aim(y) {
+    cancelAnimationFrame(flight);
+    const start = performance.now(),
+      from = [panX, panY, zoom, yaw, pitch];
+    function move(time) {
+      const t = motion.matches ? 1 : Math.min(1, (time - start) / 560);
+      const a = t * t * (3 - 2 * t);
+      [panX, panY, zoom, yaw, pitch] = [
+        0,
+        y * 0.84,
+        Math.min(1.42, Math.max(1.05, (w / h) * 0.83)),
+        0.2,
+        0.23,
+      ].map((v, i) => from[i] + a * (v - from[i]));
+      refresh();
+      if (t < 1) flight = requestAnimationFrame(move);
+    }
+    flight = requestAnimationFrame(move);
+  }
   function clear() {
+    cancelAnimationFrame(flight);
+    network?.destroy();
+    network = null;
+    tour?.destroy();
+    tour = null;
     for (const child of group.children) {
       if (![sphere, cube, edges].includes(child.geometry))
         child.geometry.dispose();
+      if (child.isInstancedMesh) child.dispose();
       child.material.dispose();
     }
+    paths = [];
     group.clear();
     labels.length = flows.length = targets.length = 0;
     captions.replaceChildren();
@@ -93,7 +132,82 @@ export function spatial(canvas, seek, id, alt, fallback) {
     targets.push(mesh);
     return mesh;
   }
+  let paths = [];
   const g = {
+    wire(a, b, color) {
+      const left = vec(a),
+        right = vec(b);
+      const mid = left.clone().lerp(right, 0.5);
+      mid.z += Math.min(1.25, left.distanceTo(right) * 0.22);
+      const path = new T.QuadraticBezierCurve3(left, mid, right);
+      const line = new T.Mesh(
+        new T.TubeGeometry(path, 26, 0.021, 5, false),
+        new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.48 }),
+      );
+      const bead = new T.Mesh(
+        sphere,
+        new T.MeshBasicMaterial({ color: "#fff8d0" }),
+      );
+      bead.scale.setScalar(0.09);
+      group.add(line, bead);
+      return {
+        visible(on) {
+          line.visible = on;
+          bead.visible = false;
+        },
+        pulse(hot, f) {
+          line.material.opacity = hot ? 1 : 0.36;
+          bead.visible = hot;
+          if (hot) bead.position.copy(path.getPoint(f));
+        },
+      };
+    },
+    trace(points) {
+      paths.forEach((line) => {
+        group.remove(line);
+        line.geometry.dispose();
+        line.material.dispose();
+      });
+      paths = points.slice(0, 2).map((pos, i) => {
+        const a = vec(pos),
+          b = vec(points[2]),
+          mid = a.clone().lerp(b, 0.5);
+        mid.z += 1.5 + i;
+        mid.y += i ? 0.8 : -0.65;
+        const path = new T.QuadraticBezierCurve3(a, mid, b);
+        const line = new T.Mesh(
+          new T.TubeGeometry(path, 40, 0.018, 5, false),
+          new T.MeshBasicMaterial({ color: i ? "#d7aeff" : "#76efff" }),
+        );
+        group.add(line);
+        return line;
+      });
+    },
+    cells(cells, size) {
+      const mesh = new T.InstancedMesh(
+        cube,
+        new T.MeshStandardMaterial({ roughness: 0.7 }),
+        cells.length,
+      );
+      const m = new T.Matrix4();
+      cells.forEach(({ pos, color, strength }, i) => {
+        cells[i].paint = (tint) => {
+          mesh.setColorAt(
+            i,
+            tint
+              ? new T.Color(tint).multiplyScalar(1.8)
+              : new T.Color(color).multiplyScalar(strength),
+          );
+          mesh.instanceColor.needsUpdate = true;
+        };
+        mesh.setMatrixAt(i, m.makeScale(...size).setPosition(...pos));
+        mesh.setColorAt(i, new T.Color(color).multiplyScalar(strength));
+      });
+      mesh.userData.cells = cells;
+      group.add(mesh);
+      targets.push(mesh);
+      return mesh;
+    },
     cube(xyz, size, c, i, alpha, component) {
       const mesh = node(cube, xyz, c, i, alpha);
       mesh.scale.set(...size);
@@ -227,10 +341,10 @@ export function spatial(canvas, seek, id, alt, fallback) {
   function position() {
     const aspect = w / h,
       size = Math.max(5.1, 6.65 / aspect) / zoom;
-    camera.left = -aspect * size;
-    camera.right = -camera.left;
-    camera.top = size;
-    camera.bottom = -size;
+    camera.left = -aspect * size + panX;
+    camera.right = aspect * size + panX;
+    camera.top = size + panY;
+    camera.bottom = -size + panY;
     camera.position.setFromSphericalCoords(24, Math.PI / 2 - pitch, yaw);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
@@ -294,13 +408,37 @@ export function spatial(canvas, seek, id, alt, fallback) {
       { x: (2 * e.offsetX) / w - 1, y: 1 - (2 * e.offsetY) / h },
       camera,
     );
-    return ray.intersectObjects(targets, false)[0]?.object;
+    const hits = ray.intersectObjects(targets, false);
+    const hit = network
+      ? (hits.find((h) => h.object.material.opacity === 1) ?? hits[0])
+      : hits[0];
+    if (hit?.instanceId !== undefined) {
+      const mesh = hit.object,
+        cell = mesh.userData.cells[hit.instanceId];
+      return (cell.hit ??= { userData: cell, mesh, instance: hit.instanceId });
+    }
+    return hit?.object;
   }
   function highlight(hit) {
     if (hit === hover) return;
-    if (hover) hover.material.emissiveIntensity = hover.userData.base;
+    if (hover?.mesh) {
+      hover.mesh.setColorAt(
+        hover.instance,
+        new T.Color(hover.userData.color).multiplyScalar(
+          hover.userData.strength,
+        ),
+      );
+      hover.mesh.instanceColor.needsUpdate = true;
+    } else if (hover) hover.material.emissiveIntensity = hover.userData.base;
     hover = hit;
     tip.hidden = !hit;
+    if (hit?.mesh) {
+      hit.mesh.setColorAt(hit.instance, new T.Color("white"));
+      hit.mesh.instanceColor.needsUpdate = true;
+      tip.textContent = hit.userData.tip;
+      render();
+      return;
+    }
     if (hit) {
       hit.material.emissiveIntensity = 0.9;
       const i = hit.userData.i,
@@ -351,7 +489,15 @@ export function spatial(canvas, seek, id, alt, fallback) {
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId);
     highlight(null);
-    drag = { x: e.clientX, y: e.clientY, yaw, pitch };
+    drag = {
+      x: e.clientX,
+      y: e.clientY,
+      yaw,
+      pitch,
+      panX,
+      panY,
+      pan: panMode || e.shiftKey,
+    };
   };
   canvas.onpointermove = (e) => {
     if (drag) {
@@ -359,6 +505,15 @@ export function spatial(canvas, seek, id, alt, fallback) {
         dy = e.clientY - drag.y;
       if (Math.hypot(dx, dy) > 4) drag.moved = true;
       if (drag.moved) {
+        manual();
+        if (drag.pan) {
+          const scale = (camera.top - camera.bottom) / h;
+          panX = drag.panX - dx * scale;
+          panY = drag.panY + dy * scale;
+          position();
+          render();
+          return;
+        }
         yaw = drag.yaw - dx * 0.009;
         pitch = Math.min(1.49, Math.max(-1.3, drag.pitch + dy * 0.006));
         position();
@@ -379,42 +534,93 @@ export function spatial(canvas, seek, id, alt, fallback) {
   canvas.onpointerup = (e) => {
     if (drag && !drag.moved) {
       const hit = pick(e);
-      if (hit) seek(hit.userData.i, hit.userData.component);
+      if (hit?.userData.select) hit.userData.select();
+      else if (hit) seek(hit.userData.i, hit.userData.component);
     }
     drag = null;
   };
   return {
-    update(data, i, play, p, focus, terrain) {
+    pan(enabled) {
+      panMode = enabled;
+    },
+    progress(fraction) {
+      if (!network || !visible) return;
+      network.update(index, motion.matches ? 0.5 : fraction);
+      const center = network.center();
+      if (center && !motion.matches) {
+        const [x, y, z] = center;
+        const wide = w / h > 1.4;
+        const targetZoom = wide ? 1.18 : 0.96;
+        zoom += (targetZoom - zoom) * 0.06;
+        panX +=
+          ((x * Math.cos(yaw) - z * Math.sin(yaw)) * (wide ? 0.23 : 0.055) -
+            panX) *
+          0.065;
+        panY += (y * 0.42 - panY) * 0.065;
+        position();
+      }
+      render();
+    },
+    update(data, i, play, p, focus, terrain, matrix, fraction) {
+      if (matrix === "network" && network && frames === data) {
+        index = i;
+        network.update(i, fraction);
+        refresh();
+        return;
+      }
       if (
         frames !== data ||
         index !== i ||
         focus !== selectedPosition ||
+        tensors !== matrix ||
         terrainMode !== terrain
       ) {
+        if (tensors !== matrix) {
+          tensors = matrix;
+          [yaw, pitch] = matrix ? [0.27, 0.24] : init;
+          zoom = 1;
+          panX = panY = 0;
+        }
         terrainMode = terrain;
         selectedPosition = focus;
         clear();
         frames = data;
         index = i;
-        wrap.parentElement.querySelector(".sceneLegend").textContent = build(
-          g,
-          id,
-          alt,
-          frames,
-          index,
-          p,
-          focus,
-          terrain,
-        );
+        if (matrix === "network") {
+          network = networkScene(g, wrap.parentElement, id, alt, frames, seek);
+          network.update(i, fraction);
+        } else if (matrix === "math")
+          tour = walk(
+            g,
+            wrap.parentElement,
+            id,
+            alt,
+            frames,
+            index,
+            p,
+            focus,
+            refresh,
+            aim,
+            motion.matches,
+          );
+        else
+          wrap.parentElement.querySelector(".sceneLegend").textContent = tensors
+            ? attentionScene(g, frames[i], focus, alt)
+            : build(g, id, alt, frames, index, p, focus, terrain);
       }
       playing = play;
       refresh();
     },
+    stopWalk() {
+      tour?.stop();
+    },
     camera(delta) {
+      manual();
       if (!delta) {
-        [yaw, pitch] = init;
+        [yaw, pitch] = tensors ? [0.27, 0.24] : init;
+        panX = panY = 0;
         zoom = 1;
-      } else zoom = Math.max(0.6, Math.min(2.3, zoom + delta));
+      } else zoom = Math.max(0.6, Math.min(5, zoom + delta * zoom));
       refresh();
     },
     destroy() {
