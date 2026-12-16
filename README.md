@@ -1,6 +1,6 @@
 <div align="center">
+  <a href="https://www.luochang.ink/beyond-transformer/"><img src="./docs/banner.webp" width="100%" alt="模型架构图谱 · Beyond Transformer" /></a>
   <h1>Beyond Transformer</h1>
-  <p><em>中文交互式架构教程：探索超越标准 Transformer 的计算方式、训练目标与生成方法。</em></p>
 </div>
 
 <div align="center">
@@ -11,7 +11,19 @@
   <img src="https://img.shields.io/badge/language-%E4%B8%AD%E6%96%87-ed622b?style=flat-square" alt="语言：中文" />
 </div>
 
-Beyond Transformer 是一份中文交互式架构教程，涵盖状态空间模型、现代循环网络、线性注意力、测试时训练、扩散语言模型与 JEPA。每个模型都配有三维计算图、公式推导和可复算的浏览器实验，无需 Python 或模型权重。
+**Beyond Transformer** 是一份中文交互式教程，聚焦大模型在标准 Transformer 之外的架构、训练与生成方法。
+
+## 🔭 研究范围
+
+教程以 **6 条技术路线、12 个代表模型** 为例，从三个角度比较不同设计的取舍。
+
+- **架构**　模型如何保存和检索上下文？序列变长时，显存开销如何变化？
+- **训练**　模型学习预测什么？读入新信息时，哪些参数会更新？
+- **生成**　模型按什么顺序生成答案？哪些位置可以并行预测？
+
+## 🧪 从公式到实验
+
+每篇教程都配有三维计算图和可在浏览器中复算的实验。你可以对照论文公式，逐项查看矩阵运算，再改动一个输入，追踪它如何影响最终输出。
 
 <p align="center">
   <img src="./docs/hero.webp" width="100%" alt="Beyond Transformer 首页：下一代模型架构图谱，列出状态空间模型、现代循环网络、线性注意力、测试时训练、扩散语言模型与 JEPA 六条路线" />
@@ -24,16 +36,6 @@ Beyond Transformer 是一份中文交互式架构教程，涵盖状态空间模�
   <a href="https://www.luochang.ink/beyond-transformer/#notes">研究笔记</a>　·　
   <a href="https://github.com/luochang212/beyond-transformer">GitHub 仓库</a>
 </p>
-
-## 🚀 快速开始
-
-先跟着 Mamba 的一个状态分量走完一次写入、衰减与读出，再按兴趣探索其他路线。
-
-1. 打开 [状态空间模型](https://www.luochang.ink/beyond-transformer/#ssm)，在三维图中选择一列，按「选择步长 → 衰减旧状态 → 写入输入 → 投影读出」阅读下方公式。
-2. 三维图默认使用简化计算。点击「回放实测」可载入一次本地推理保存的 France → is 算例，在同一画布选择状态分量。
-3. 在任一教程点「全网」，再按播放，查看完整计算路径。点击「矩阵展开」和「逐项计算」可做局部验算。
-
-其他模型演示可复算的小规模算法，未加载预训练权重。
 
 ## ✨ 功能亮点
 
