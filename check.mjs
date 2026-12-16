@@ -357,7 +357,7 @@ try {
         await page.waitForSelector(".netInfo");
         assert.match(
           await page.textContent(".sceneLegend"),
-          id === "mamba" ? /24 层实测/ : /教学网络/,
+          id === "mamba" ? /24 层实测/ : /实验网络/,
         );
         await page.click('[data-action="play"]');
         await page.waitForFunction(

@@ -49,7 +49,7 @@ export function trace(id, p, alt = false, xs = inputs, seed = 0) {
       (alt
         ? "iLLaDA · 每块三个位置，整块解码后检查结束符"
         : "LLaDA · 固定六个位置，低置信度位置继续遮盖") +
-      " · 本地训练的 12 维单头双向网络，使用教学语料，未使用原模型权重。";
+      " · 本地训练的 12 维单头双向网络，使用小规模语料，未使用原模型权重。";
     label = "序列";
     state = [...contexts[Number(alt)][seed]];
     while (state.includes("□")) {

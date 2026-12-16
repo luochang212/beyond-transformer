@@ -143,7 +143,7 @@ function render() {
       papers.map(paper).join("") +
       "</div>";
   else {
-    main.innerHTML = `<div class="hero"><canvas aria-hidden="true"></canvas><div>${heading("ARCHITECTURE ATLAS", "下一代模型架构图谱", "探索超越标准 Transformer 的计算方式、训练目标与生成方法。")}</div></div><div id="catalog"></div>`;
+    main.innerHTML = `<div class="hero"><canvas aria-hidden="true"></canvas><div>${heading("ARCHITECTURE ATLAS", "下一代模型架构图谱", "一组交互式研究笔记，探索主流 Transformer 路线之外的可能性。")}</div></div><div id="catalog"></div>`;
     wave($("canvas"));
     catalog();
   }

@@ -548,7 +548,7 @@ export function networkScene(g, root, id, alt, frames, seek) {
         " " +
         (best[1] * 100).toFixed(1) +
         "%"
-      : "教学网络 · " + token;
+      : "实验网络 · " + token;
     const line =
       caption +
       "　/　" +
