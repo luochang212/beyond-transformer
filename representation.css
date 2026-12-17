@@ -1,5 +1,7 @@
 .fieldnote {
   --ink: #c55222;
+  max-width: 760px;
+  margin-inline: auto;
 }
 .fieldnote .thesis {
   font-size: 1.12em;
